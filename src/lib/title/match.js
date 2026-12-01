@@ -54,11 +54,13 @@ function bottomOf(reference, title) {
   }
 }
 
-function extent(built, direction) {
-  const positions = built.body?.positions
-  if (!positions?.length) return direction < 0 ? built.line.min[0] : built.line.max[0]
+function extent(object, title, direction) {
   let value = -Infinity
-  for (let at = 0; at < positions.length; at += 3) value = Math.max(value, direction * positions[at])
+  for (const built of wordsOf(object, title).map(word => title.runtime[word.id]?.built).filter(Boolean)) {
+    const positions = built.body?.positions ?? []
+    if (!positions.length) value = Math.max(value, direction * (direction < 0 ? built.line.min[0] : built.line.max[0]))
+    for (let at = 0; at < positions.length; at += 3) value = Math.max(value, direction * positions[at])
+  }
   return direction * value
 }
 
@@ -106,14 +108,14 @@ function solve(camera, target, reference, title) {
       ? [[measured ? measured[1] : referenceBox.min.y, referenceBox.max.z, -1, 1], [referenceBox.max.y, referenceBox.max.z, 1, 1]]
       : [[rowY, referenceBox.max.z, sideY, 1], [rowY, referenceBox.min.z, sideY, -1]]
     const [near, far] = ends.map(([y, z, sideY, sideZ]) => outlinePoint(reference.state, reference.object, referenceBox, referenceScale, [edgeX, y, z], [direction, sideY, sideZ]).project(camera))
-    const weight = screenWeight(near, far)
+    const weight = target.object.type === "top" ? 0 : screenWeight(near, far)
     const onScreen = scaled((matchScale, shift) => {
       const x = direction < 0 ? targetBox.min.x : targetBox.max.x
       const ends = [targetBox.min.y, targetBox.max.y].map((y, index) => outlinePoint(target.state, target.object, targetBox, targetScale(matchScale), [x, y, targetBox.max.z], [direction, index ? 1 : -1, 1], shift).project(camera))
       return ends.reduce((sum, point) => sum + signedDistance(point, near, far), 0) * direction
     })
-    const edge = direction * outlinePoint(reference.state, reference.object, referenceBox, referenceScale, [measured ? measured[0] : extent(reference.state.built, direction), 0, 0], [direction, 0, 0]).x
-    const x = extent(target.state.built, direction)
+    const edge = direction * outlinePoint(reference.state, reference.object, referenceBox, referenceScale, [measured ? measured[0] : extent(reference.object, title, direction), 0, 0], [direction, 0, 0]).x
+    const x = extent(target.object, title, direction)
     const inModel = scaled((matchScale, shift) => direction * outlinePoint(target.state, target.object, targetBox, targetScale(matchScale), [x, 0, 0], [direction, 0, 0], shift).x - edge)
     return shift => {
       const screen = weight > 0 ? onScreen(shift) : null

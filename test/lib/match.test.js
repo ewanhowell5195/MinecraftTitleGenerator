@@ -172,6 +172,28 @@ describe("problems and solving", () => {
     assert.equal(target.id in problems, false)
   })
 
+  test("a line split into words matches as one line", async () => {
+    const [first, second, reference] = chain(3)
+    for (const word of [first, second]) Object.assign(word, { type: "top", group: 90, matchWidth: reference.id, matchBottom: false })
+    runtime[reference.id] = state(100, 2)
+    const left = state(40, 2, -60)
+    const right = state(40, 2, -60)
+    left.built.body.positions = new Float32Array([-40, 0, -5, -5, 40, 5])
+    right.built.body.positions = new Float32Array([5, 0, -5, 40, 40, 5])
+    const saved = { ...scene.camera }
+    Object.assign(scene.camera, { pitch: 0, yaw: 0, tilt: 0 })
+    try {
+      runtime[first.id] = left
+      runtime[second.id] = right
+      await nextTick()
+      assert.deepEqual(Object.keys(problems), [])
+      assert.equal(first.matchScale, 2.5)
+      assert.equal(second.matchScale, 2.5)
+    } finally {
+      Object.assign(scene.camera, saved)
+    }
+  })
+
   test("takes the outline width into account", async () => {
     const [target, reference] = linked(2)
     runtime[reference.id] = state(100, 2)
@@ -403,7 +425,7 @@ describe("rows scaled by their stretch marks", () => {
   async function solved(values, referenceState = state(100, 80, 0), targetState = state(40, 40, 100)) {
     const [target, reference] = linked(2)
     Object.assign(reference, values.reference)
-    Object.assign(target, values.target)
+    Object.assign(target, { type: "bottom" }, values.target)
     runtime[reference.id] = referenceState
     runtime[target.id] = targetState
     await nextTick()
@@ -449,6 +471,16 @@ describe("rows scaled by their stretch marks", () => {
 
   test("a steep view lines the edges up on screen", async () => {
     assert.notEqual(await viewed({ pitch: 60, yaw: 0 }), 2.5)
+  })
+
+  test("a top text matched to a top text keeps the model's width from any view", async () => {
+    const saved = { ...scene.camera }
+    Object.assign(scene.camera, { pitch: 60, yaw: 20 })
+    try {
+      assert.equal(await solved({ target: { type: "top" } }), 2.5)
+    } finally {
+      Object.assign(scene.camera, saved)
+    }
   })
 
   test("a target whose height is built in is not made taller by the match", async () => {
