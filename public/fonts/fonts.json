@@ -455,5 +455,19 @@
       "16": ["lt", "ly", "l7", "f_", "l^", "l~", "p_"]
     },
     "editor": { "width": 48, "grid": 8 }
+  },
+  {
+    "id": "supplementaries",
+    "authors": ["Miffen Kop"],
+    "description": "A recreation of the Supplementaries font",
+    "spaceWidth": 16,
+    "depth": 6,
+    "border": 0,
+    "characterSpacing": 4,
+    "terminatorSpace": true,
+    "flat": true,
+    "allFaces": true,
+    "order": "abcdefghijklmnopqrstuvwxyz0123456789&#()[]{}/\\?!.:-😩'+=<>%^*~,;_$£€@┫┣",
+    "editor": { "width": 24, "grid": 4 }
   }
 ]
