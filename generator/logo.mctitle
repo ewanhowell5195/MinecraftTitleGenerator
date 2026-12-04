@@ -3,7 +3,24 @@
   "version": 1,
   "lines": [
     {
-      "texture": "cracked"
+      "words": [
+        {
+          "text": "mine",
+          "texture": "cracked",
+          "textureVariant": "cracked_left"
+        },
+        {
+          "text": "c",
+          "texture": "cracked",
+          "spaceBefore": false
+        },
+        {
+          "text": "raft",
+          "texture": "cracked",
+          "spaceBefore": false,
+          "textureVariant": "cracked_right"
+        }
+      ]
     },
     {
       "type": "bottom",

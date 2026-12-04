@@ -58,7 +58,7 @@ export async function startHero(canvas, stage, signal, lost) {
   const [meta, buffer, sheet] = await Promise.all([
     fetchedFile("/home/logo.json", signal).then(response => response.json()),
     fetchedFile("/home/logo.bin", signal).then(response => response.arrayBuffer()),
-    image("/home/logo.png")
+    image("/home/logo_uv.webp")
   ])
   if (signal.aborted) return
 
