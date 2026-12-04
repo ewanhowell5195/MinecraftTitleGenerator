@@ -263,9 +263,28 @@
     openPresetsPage()
   }
 
+  const rowRail = ref(false)
+  let railQuery = null
+  function railWidth() {
+    rowRail.value = railQuery.matches
+  }
+
+  onMounted(() => {
+    railQuery = matchMedia("(max-width: 800px)")
+    railQuery.addEventListener("change", railWidth)
+    railWidth()
+  })
+
+  function railTip(text, classes) {
+    if (!rowRail.value) return { text, prefer: "right", tooltipClass: `rail-tip ${classes}` }
+    const short = rows.value.every(row => row.group !== null)
+    return { text, prefer: "above", tooltipClass: `rail-tip ${classes} rail-row${short ? " rail-short" : ""}` }
+  }
+
   onBeforeUnmount(() => {
     clearTimeout(timer)
     sightings?.disconnect()
+    railQuery?.removeEventListener("change", railWidth)
   })
 </script>
 
@@ -278,18 +297,18 @@
     <div class="divider"></div>
     <div ref="list" class="list" :class="{ dragging: dragged !== null }" @dragstart.prevent>
       <div v-for="row of rows" :key="row.key" :data-row="row.key" :class="row.group === null ? 'single' : { group: true, selected: groupSelected(row), hidden: lineHidden(row.words[0]), dragged: dragged === row.key }">
-        <div v-if="row.group !== null" class="head" tabindex="0" role="button" :aria-label="`${lineLabel(row)} line`" :aria-pressed="groupSelected(row)" @pointerdown="press($event, row, null)" @click="pickGroup(row.group)" v-long-press @contextmenu.prevent="menu($event, row, null)" @keydown.enter="pickGroup(row.group)" @keydown.space.prevent="pickGroup(row.group)" v-tooltip="{ text: `${lineLabel(row)} (${TYPES[row.words[0].type].name})`, prefer: 'right', tooltipClass: 'rail-tip rail-head' }">
+        <div v-if="row.group !== null" class="head" tabindex="0" role="button" :aria-label="`${lineLabel(row)} line`" :aria-pressed="groupSelected(row)" @pointerdown="press($event, row, null)" @click="pickGroup(row.group)" v-long-press @contextmenu.prevent="menu($event, row, null)" @keydown.enter="pickGroup(row.group)" @keydown.space.prevent="pickGroup(row.group)" v-tooltip="railTip(`${lineLabel(row)} (${TYPES[row.words[0].type].name})`, 'rail-head')">
           <Icon name="layers" :size="14" />
         </div>
-        <div class="layer" v-for="object of row.words" :key="object.id" tabindex="0" role="button" :aria-pressed="selected(object)" @pointerdown="press($event, row, row.group === null ? null : object)" @click="pick(object)" v-long-press @contextmenu.prevent="menu($event, row, row.group === null ? null : object)" @keydown.enter="pick(object)" @keydown.space.prevent="pick(object)" :class="{ selected: selected(object), hidden: object.hidden, dragged: dragged === object.id || dragged === row.key && row.group === null }" v-tooltip="{ text: `${label(object)} (${TYPES[object.type].name})`, prefer: 'right', tooltipClass: row.group === null ? 'rail-tip thumb-tip' : 'rail-tip thumb-tip rail-word' }">
+        <div class="layer" v-for="object of row.words" :key="object.id" tabindex="0" role="button" :aria-pressed="selected(object)" @pointerdown="press($event, row, row.group === null ? null : object)" @click="pick(object)" v-long-press @contextmenu.prevent="menu($event, row, row.group === null ? null : object)" @keydown.enter="pick(object)" @keydown.space.prevent="pick(object)" :class="{ selected: selected(object), hidden: object.hidden, dragged: dragged === object.id || dragged === row.key && row.group === null }" v-tooltip="railTip(`${label(object)} (${TYPES[object.type].name})`, row.group === null ? 'thumb-tip' : 'thumb-tip rail-word')">
           <LayerThumb :id="object.id" :sight="sight" />
           <span class="name ellipsis">{{ label(object) }}</span>
         </div>
       </div>
-      <button class="add" @click="add" v-tooltip="{ text: 'Add text', prefer: 'right', tooltipClass: 'rail-tip rail-add' }" aria-label="Add text">
+      <button class="add" @click="add" v-tooltip="railTip('Add text', 'rail-add')" aria-label="Add text">
         <Icon name="letter" :size="18" />
       </button>
-      <button class="add" @click="addShapeLine" v-tooltip="{ text: 'Add shape', prefer: 'right', tooltipClass: 'rail-tip rail-add' }" aria-label="Add shape">
+      <button class="add" @click="addShapeLine" v-tooltip="railTip('Add shape', 'rail-add')" aria-label="Add shape">
         <Icon name="star" :size="18" />
       </button>
     </div>
@@ -635,5 +654,29 @@
   .easy-tooltip.thumb-tip {
     /* half the name line under each thumbnail in LayerList.vue */
     margin-top: -9px;
+  }
+
+  .easy-tooltip.rail-tip.rail-row {
+    --easy-tooltip-distance: 16px;
+    margin-top: 0;
+  }
+
+  /* how far each item's top sits below the horizontal rail's top border, which is shorter with no single word lines */
+  .easy-tooltip.rail-tip.rail-row.rail-head,
+  .easy-tooltip.rail-tip.rail-row.rail-word {
+    --easy-tooltip-distance: 20px;
+  }
+
+  .easy-tooltip.rail-tip.rail-row.rail-add {
+    --easy-tooltip-distance: 25px;
+  }
+
+  .easy-tooltip.rail-tip.rail-row.rail-short.rail-head,
+  .easy-tooltip.rail-tip.rail-row.rail-short.rail-word {
+    --easy-tooltip-distance: 17px;
+  }
+
+  .easy-tooltip.rail-tip.rail-row.rail-short.rail-add {
+    --easy-tooltip-distance: 22px;
   }
 </style>
