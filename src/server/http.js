@@ -67,9 +67,9 @@ export function fromBlockbench(handler) {
   }
 }
 
-export async function unpublishedName({ request, env }, lines) {
+export async function unpublishedName({ request, env }, title) {
   usePlatform({ fetch: (url, init) => env.ASSETS.fetch(new URL(url, new URL("/", request.url)), init) })
-  return titleNameProblem(lines)
+  return titleNameProblem(title)
 }
 
 export function idParam(params, missing) {

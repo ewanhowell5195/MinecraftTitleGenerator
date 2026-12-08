@@ -20,7 +20,7 @@ async function savableCode(context, code) {
   } catch {
     return false
   }
-  return !await unpublishedName(context, title.lines)
+  return !await unpublishedName(context, title)
 }
 
 async function savable(context, preset) {

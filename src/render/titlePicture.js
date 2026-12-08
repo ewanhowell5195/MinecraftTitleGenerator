@@ -72,7 +72,7 @@ export async function titleCanvas(code, width = PICTURE_WIDTH, fixedDistance = f
   const decoded = decodeTitle(code)
   const unknown = unknownSetting(decoded.lines)
   if (unknown) throw new Error(`the title has a setting this version does not know: ${unknown}`)
-  const problem = await titleNameProblem(decoded.lines)
+  const problem = await titleNameProblem(decoded)
   if (problem) throw new Error(problem)
   return pictureOf(titleOf(decoded, fixedDistance), fonts, tileables, width, shapes)
 }

@@ -6,6 +6,7 @@ import { isCustomFont } from "../settings/settings.js"
 import { LAYERS, OVERLAY_KINDS } from "../settings/textureDefaults.js"
 import { isMinecraftShape, loadShapeList } from "../geometry/shapes.js"
 import { lineWords } from "./titleLines.js"
+import { upgradeLine } from "../settings/upgrades.js"
 
 let library = null
 
@@ -56,9 +57,9 @@ async function objectNameProblem(object, [fonts, tileables, shapes]) {
   return null
 }
 
-export async function titleNameProblem(lines) {
+export async function titleNameProblem({ version, lines }) {
   const loaded = await loadLibrary()
-  for (const line of lines) {
+  for (const line of lines.map(line => upgradeLine(line, version ?? 0))) {
     for (const word of lineWords(line)) {
       const object = { ...typeDefaults(word.type ?? "top"), ...word }
       for (const shown of [object].concat((object.layerSettings ?? []).map(layer => ({ ...object, ...layer })))) {

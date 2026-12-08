@@ -216,7 +216,7 @@ function forgetHiddenCopy(env, user, code, id, guard) {
 async function checkedSubmission(context, body) {
   const { env } = context
   const facts = checkTitle(body.code)
-  const unknown = await unpublishedName(context, decodeTitle(body.code).lines)
+  const unknown = await unpublishedName(context, decodeTitle(body.code))
   if (unknown) throw new Refusal(400, `This title can't be shared: ${unknown}.`)
   const name = textField(body, "name", "name", LIMITS.name) || capitalWords(facts.text)
   const short = shortNameProblem(name)
