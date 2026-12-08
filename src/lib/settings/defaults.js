@@ -1,4 +1,5 @@
 export const DEFAULT_FONT = "minecraft-ten"
+export const UPDATE_DEPTH = 30
 
 export const TYPES = {
   top: { name: "Top Text", creeperFace: true, clipHoles: true, depthAnchor: "back", stops: [["#FFCF76", 0], ["#DA371E", 100]], fade: false, outerFade: 0, internalFaces: false, fadeInternal: true, internalFade: 0, sideFaces: false, fadeSides: true, sideFade: 0, border: 2, spacing: 0 },
@@ -277,6 +278,10 @@ export function defaultDepth(font) {
   return font?.depth ?? PANELS.geometry().depth
 }
 
+export function typeDepth(type, font) {
+  return defaultDepth(font) + (type === "bottom" && !font?.flat ? UPDATE_DEPTH : 0)
+}
+
 export function defaultBorder(type, font) {
   return font?.border ?? TYPES[type].border
 }
@@ -291,6 +296,8 @@ export function applyType(object, type, font) {
   object.stops = stops(type)
   const values = typed(type, font)
   for (const key of TYPED_KEYS) object[key] = values[key]
+  object.depth = typeDepth(type, font)
+  object.wordDepth = null
   object.border = defaultBorder(type, font)
   object.spacing = defaultSpacing(type, font)
 }

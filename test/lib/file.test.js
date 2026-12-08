@@ -17,6 +17,7 @@ fakeTimeouts()
 
 const { typeDefaults } = await import("#lib/settings/defaults.js")
 const { snapshot } = await import("#lib/settings/settings.js")
+const { upgradeLine } = await import("#lib/settings/upgrades.js")
 const { LAYER } = await import("#lib/settings/textureDefaults.js")
 const { createObject } = await import("#lib/settings/objects.js")
 const { keepTexture } = await import("#lib/title/objects.js")
@@ -104,7 +105,7 @@ describe("the real title file", () => {
   test("saves back without the scale that gets solved", async () => {
     await openTitle(fileOf(REAL_FILE))
     const saved = await save()
-    assert.deepEqual(saved, { format: "minecraft-title", version: 9, lines: [{ texture: "cracked" }, { type: "bottom", matchWidth: 0, matchBottom: false, words: [{ text: "title", texture: "fired", hue: 359, customBorder: true, borderColour: "#230f00" }, { text: "generator", texture: "fired", hue: 180, customBorder: true, borderColour: "#001329", customEdge: true, edgeColour: "#11467d" }] }] })
+    assert.deepEqual(saved, { format: "minecraft-title", version: 10, lines: [{ texture: "cracked" }, { type: "bottom", matchWidth: 0, matchBottom: false, words: [{ text: "title", texture: "fired", hue: 359, customBorder: true, borderColour: "#230f00" }, { text: "generator", texture: "fired", hue: 180, customBorder: true, borderColour: "#001329", customEdge: true, edgeColour: "#11467d" }] }] })
   })
 
   test("opens the same after saving", async () => {
@@ -120,7 +121,7 @@ describe("the real title file", () => {
 describe("saving trims settings", () => {
   test("a brand new title saves an empty line", async () => {
     setScene(createObject())
-    assert.deepEqual(await save(), { format: "minecraft-title", version: 9, lines: [{}] })
+    assert.deepEqual(await save(), { format: "minecraft-title", version: 10, lines: [{}] })
   })
 
   test("an object at its type defaults saves only its type", async () => {
@@ -465,13 +466,13 @@ describe("opening", () => {
   })
 
   test("words share a group and take the line's settings", async () => {
-    const [a, b, c] = await open([{ type: "bottom", depth: 30, words: [{ text: "a" }, { text: "b", spaceBefore: false }] }, { words: [{ text: "c" }] }])
+    const [a, b, c] = await open([{ type: "bottom", border: 3, words: [{ text: "a" }, { text: "b", spaceBefore: false }] }, { words: [{ text: "c" }] }])
     assert.notEqual(a.group, null)
     assert.equal(a.group, b.group)
     assert.notEqual(c.group, a.group)
     assert.equal(a.type, "bottom")
     assert.equal(b.type, "bottom")
-    assert.equal(b.depth, 30)
+    assert.equal(b.border, 3)
     assert.equal(b.fade, true)
     assert.equal(a.spaceBefore, true)
     assert.equal(b.spaceBefore, false)
@@ -597,6 +598,19 @@ describe("opening", () => {
     assert.deepEqual([scene.objects[0].internalFade, scene.objects[0].sideFade], [0, 0])
   })
 
+  test("update text from version 9 stores the extra depth it used to get", async () => {
+    await openTitle(fileOf(title([{ type: "bottom", text: "a" }, { type: "bottom", text: "b", depth: -20, words: [{ text: "b" }, { text: "c", wordDepth: 10 }] }, { type: "bottom", text: "d", font: "minecraft-gui" }, { type: "bottom", text: "e", font: "supplementaries", depth: 6 }, { text: "f", depth: 30 }], { version: 9 })))
+    assert.deepEqual(scene.objects.map(object => [object.depth, object.wordDepth]), [[52, null], [10, null], [10, 40], [22, null], [6, null], [30, null]])
+    await openTitle(fileOf(title([{ type: "bottom", text: "a", depth: 22 }], { version: 10 })))
+    assert.equal(scene.objects[0].depth, 22)
+  })
+
+  test("update text in a flat custom font from version 9 keeps its depth", () => {
+    const customFont = flat => ({ kind: "json", data: `data:application/json;base64,${btoa(JSON.stringify({ flat }))}` })
+    assert.equal(upgradeLine({ type: "bottom", customFont: customFont(true) }, 9).depth, 22)
+    assert.equal(upgradeLine({ type: "bottom", customFont: customFont(false), depth: 4 }, 9).depth, 34)
+  })
+
   test("depth from version 5 uses each type's anchor", async () => {
     await openTitle(fileOf(title([{ text: "a", depth: 30 }, { type: "small", text: "b", depth: 30 }], { version: 5 })))
     assert.deepEqual(scene.objects.map(object => object.depthAnchor), ["back", "middle"])
@@ -669,7 +683,7 @@ describe("rejected files", () => {
     ["a JSON null", "null", "Couldn't open test.mctitle: this isn't a Minecraft title file"],
     ["another format", { format: "something-else", version: 1, lines: [{}] }, "Couldn't open test.mctitle: this isn't a Minecraft title file"],
     ["no format", { version: 1, lines: [{}] }, "Couldn't open test.mctitle: this isn't a Minecraft title file"],
-    ["a newer version", title([{}], { version: 10 }), "Couldn't open test.mctitle: it was saved by a newer version of the generator (format 10)"],
+    ["a newer version", title([{}], { version: 11 }), "Couldn't open test.mctitle: it was saved by a newer version of the generator (format 11)"],
     ["no lines key", { format: "minecraft-title", version: 1 }, "Couldn't open test.mctitle: it has no text in it"],
     ["empty lines", title([]), "Couldn't open test.mctitle: it has no text in it"],
     ["lines that are not a list", title("words"), "Couldn't open test.mctitle: it has no text in it"],

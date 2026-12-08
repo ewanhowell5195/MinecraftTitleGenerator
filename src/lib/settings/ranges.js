@@ -28,7 +28,7 @@ export const RANGES = {
   sideBrightness: [0, 100],
   sideFade: [-100, 100],
   sideFadeOpacity: [0, 100],
-  depth: [-80, 80],
+  depth: [0, 110],
   border: [0, 8],
   arcTop: [-100, 100],
   arcBottom: [-100, 100],

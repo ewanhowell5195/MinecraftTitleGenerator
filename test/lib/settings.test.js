@@ -187,6 +187,7 @@ const BOTTOM_DEFAULTS = {
   ...TOP_DEFAULTS,
   type: "bottom",
   creeperFace: false,
+  depth: 52,
   depthAnchor: "front",
   internalFaces: true,
   internalFade: 75,
@@ -365,6 +366,16 @@ describe("applyType", () => {
     assert.equal(isModified(object, "sides", { font }), false)
   })
 
+  test("resets the depth, giving update text its extra depth unless the font is flat", () => {
+    const object = createObject({ depth: 5, wordDepth: 9 })
+    applyType(object, "bottom", { depth: 10 })
+    assert.deepEqual([object.depth, object.wordDepth], [40, null])
+    applyType(object, "bottom", { depth: 6, flat: true })
+    assert.equal(object.depth, 6)
+    applyType(object, "top")
+    assert.equal(object.depth, 22)
+  })
+
   test("sets clipHoles back on for top and bottom", () => {
     const object = createObject({ type: "small" })
     applyType(object, "bottom")
@@ -384,7 +395,7 @@ describe("resetPanel", () => {
   })
 
   test("geometry takes depth and border from the font", () => {
-    const object = createObject({ type: "bottom", depth: 1, border: 1, clipHoles: false })
+    const object = createObject({ type: "top", depth: 1, border: 1, clipHoles: false })
     resetPanel(object, "geometry", { font: { depth: 30, border: 4 } })
     assert.equal(object.depth, 30)
     assert.equal(object.border, 4)
@@ -791,7 +802,7 @@ describe("a new object", () => {
     for (const name of ["geometry", "faces", "inner", "sides"]) {
       test(`of type ${type} has an unmodified ${name} panel`, () => {
         const object = createObject({ type })
-        assert.equal(isModified(object, name, { font: { depth: object.depth, border: object.border } }), false)
+        assert.equal(isModified(object, name, { font: { depth: defaultDepth(), border: object.border } }), false)
       })
     }
 

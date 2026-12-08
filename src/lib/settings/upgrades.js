@@ -1,6 +1,6 @@
-import { typeDefaults } from "./defaults.js"
+import { UPDATE_DEPTH, typeDefaults } from "./defaults.js"
 
-export const FILE_VERSION = 9
+export const FILE_VERSION = 10
 const OLD_WAVE = { level: 45, randomness: 60 }
 const OLD_EDITION_FADE = 75
 
@@ -67,7 +67,31 @@ function keepEditionFades(line) {
   return Array.isArray(line.words) ? { ...faded, words: line.words.map(keepLayerFades) } : faded
 }
 
-const UPGRADES = [[2, restartLineTiles], [3, separateMatchScale], [4, widenBlockSerif], [5, anchorDepthAtFront], [6, turnDoorsInPlace], [7, turnInvertedWaves], [8, matchFullRow], [9, keepEditionFades]]
+const FLAT_FONTS = ["minecraft-ten-outline", "minecraft-gui", "supplementaries"]
+
+function flatCustomFont({ kind, data }) {
+  if (kind !== "json" || typeof data !== "string") return false
+  const comma = data.indexOf(",")
+  const body = data.slice(comma + 1)
+  try {
+    return !!JSON.parse(data.slice(0, comma).endsWith(";base64") ? atob(body) : decodeURIComponent(body)).flat
+  } catch {
+    return false
+  }
+}
+
+function deepen(values, key) {
+  return typeof values[key] === "number" ? { ...values, [key]: values[key] + UPDATE_DEPTH } : values
+}
+
+function storeUpdateDepth(line) {
+  if (line.type !== "bottom") return line
+  if (line.customFont ? flatCustomFont(line.customFont) : FLAT_FONTS.includes(line.font)) return "depth" in line ? line : { ...line, depth: typeDefaults("top").depth }
+  const deepened = deepen(deepen(line, "depth"), "wordDepth")
+  return Array.isArray(line.words) ? { ...deepened, words: line.words.map(word => deepen(word, "wordDepth")) } : deepened
+}
+
+const UPGRADES = [[2, restartLineTiles], [3, separateMatchScale], [4, widenBlockSerif], [5, anchorDepthAtFront], [6, turnDoorsInPlace], [7, turnInvertedWaves], [8, matchFullRow], [9, keepEditionFades], [10, storeUpdateDepth]]
 
 export function upgradeLine(line, version) {
   return UPGRADES.reduce((upgraded, [to, upgrade]) => version < to ? upgrade(upgraded) : upgraded, line)

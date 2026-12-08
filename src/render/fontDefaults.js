@@ -1,5 +1,5 @@
 import { keepTexture, loadedFont } from "../lib/title/objects.js"
-import { defaultBorder, defaultDepth, defaultSpacing, fontFaces } from "../lib/settings/defaults.js"
+import { defaultBorder, defaultSpacing, fontFaces, typeDepth } from "../lib/settings/defaults.js"
 import { applyFontFaces, isSeparate, layerView } from "../lib/settings/layers.js"
 import { defaultTexture, knownOverlays, separateForDefaults, setTexture } from "../lib/settings/textureDefaults.js"
 import { sameValue } from "../lib/core/values.js"
@@ -30,7 +30,7 @@ export function applyFontDefaults(object, loaded, textures, before, quietly) {
       object.spacing = defaultSpacing(object.type, loaded)
       object.spaceWidth = null
       object.terminatorSpace = null
-      object.depth = defaultDepth(loaded)
+      object.depth = typeDepth(object.type, loaded)
       object.border = defaultBorder(object.type, loaded)
       object.wordDepth = null
       object.wordBorder = null

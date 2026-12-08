@@ -1,4 +1,4 @@
-import { PANELS, TILING_KEYS, TYPED_KEYS, TYPES, TYPE_KEYS, applyType, defaultBorder, defaultDepth, defaultSpacing, objectDefaults, stops, typed, wordKey } from "./defaults.js"
+import { PANELS, TILING_KEYS, TYPED_KEYS, TYPES, TYPE_KEYS, applyType, defaultBorder, defaultSpacing, objectDefaults, stops, typeDepth, typed, wordKey } from "./defaults.js"
 import { plainCopy, sameValue } from "../core/values.js"
 import { FACE_PANELS, defaultTexture, textureFaces } from "./textureDefaults.js"
 
@@ -15,6 +15,7 @@ export function buildObject(values = {}, id = next, wrap = value => value) {
   for (const key of TYPED_KEYS) {
     if (!(key in values)) object[key] = TYPES[object.type][key]
   }
+  if (!("depth" in values)) object.depth = typeDepth(object.type)
   return object
 }
 
@@ -53,7 +54,7 @@ export function resetPanel(object, name, context = {}) {
   for (const key of panelKeys(object, name)) object[key] = values[key]
   if (name === "placement") applyType(object, object.type, context.font)
   if (name === "geometry") {
-    object.depth = defaultDepth(context.font)
+    object.depth = typeDepth(object.type, context.font)
     object.border = defaultBorder(object.type, context.font)
   }
   if (name === "spacing") object.spacing = defaultSpacing(object.type, context.font)

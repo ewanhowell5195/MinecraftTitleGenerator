@@ -30,7 +30,7 @@ import { platform } from "../lib/core/platform.js"
 import { sameValue } from "../lib/core/values.js"
 import { DEFAULT_CAP_HEIGHT, DEFAULT_HEIGHT, NO_ARC } from "../lib/geometry/rows.js"
 import { wordsOf } from "../lib/title/title.js"
-import { defaultDepth } from "../lib/settings/defaults.js"
+import { defaultDepth, typeDepth } from "../lib/settings/defaults.js"
 import { isSeparate, layerTarget } from "../lib/settings/layers.js"
 import { effectiveScale, isCustomFont, wordKey } from "../lib/settings/settings.js"
 
@@ -92,12 +92,8 @@ export default {
     const targets = computed(() => Array.from({ length: layerCount.value }, (_, layer) => layerTarget(object, layer)))
     const looks = computed(() => targets.value.map((target, layer) => lookOf(target, isSeparate(object, "overlays") ? layer : 0, font.value, list.value)))
 
-    function typeDepth(value) {
-      return object.type === "bottom" && !font.value?.flat ? value + 30 : value
-    }
-
-    const ownDepth = computed(() => object.wordDepth ?? object.depth)
-    const depth = computed(() => typeDepth(ownDepth.value))
+    const depth = computed(() => object.wordDepth ?? object.depth)
+    const iconDepth = computed(() => Math.max(0, depth.value - typeDepth(object.type, font.value) + defaultDepth(font.value)))
 
     const marked = computed(() => hasMarks(font.value))
     const stretching = computed(() => object.scaleMarked && marked.value)
@@ -126,7 +122,7 @@ export default {
       words: members.value.map(wordShape),
       word: members.value.indexOf(object),
       depth: depth.value,
-      lineDepth: typeDepth(object.depth),
+      lineDepth: object.depth,
       border: object.wordBorder ?? object.border,
       spacing: object.spacing,
       spaceWidth: object.spaceWidth,
@@ -155,7 +151,7 @@ export default {
       return { height: font.value?.height ?? DEFAULT_HEIGHT, capHeight: font.value?.capHeight ?? DEFAULT_CAP_HEIGHT }
     }
 
-    const { transform, outlineOf, haloOf } = usePlacement(object, props.title, { scale: meshScale, wordScale, measures: () => ({ ...size(), depth: depth.value, reference: typeDepth(defaultDepth(font.value)) }) })
+    const { transform, outlineOf, haloOf } = usePlacement(object, props.title, { scale: meshScale, wordScale, measures: () => ({ ...size(), depth: depth.value, reference: typeDepth(object.type, font.value) }) })
     const outline = outlineOf(built, buildOutline)
     const coverKey = computed(() => {
       if (!cameraCover(object)) return null
@@ -213,8 +209,8 @@ export default {
     }
 
     function thumbnailLine(source, list, word, options, laid) {
-      if (options.depth === ownDepth.value) return laid
-      return lineFor(source, list, word, { ...options, depth: ownDepth.value }, "preview").laid
+      if (options.depth === iconDepth.value) return laid
+      return lineFor(source, list, word, { ...options, depth: iconDepth.value }, "preview").laid
     }
 
     function painter(source, sharp = false, cover = null) {
@@ -397,10 +393,10 @@ export default {
     }
 
     function previewFor(source, options, placed, sheet) {
-      const key = JSON.stringify([placed.map(item => [item.glyph.char, item.glyph.width, item.x, item.spaces]), ownDepth.value, Object.entries(options).filter(([name]) => !LAYOUT.has(name)), layerFaces.value])
+      const key = JSON.stringify([placed.map(item => [item.glyph.char, item.glyph.width, item.x, item.spaces]), iconDepth.value, Object.entries(options).filter(([name]) => !LAYOUT.has(name)), layerFaces.value])
       const final = finalShadowed.value
       if (shown?.source === source && shown.sheet === sheet && shown.painted === painted.value && shown.final === final && shown.key === key) return shown.value
-      const value = buildText(source, { ...options, twist: null, wordTwist: null, depth: ownDepth.value, placed, sheet, paint: painter(source), layers: layerOptions(), textureLimit: textureLimit() })
+      const value = buildText(source, { ...options, twist: null, wordTwist: null, depth: iconDepth.value, placed, sheet, paint: painter(source), layers: layerOptions(), textureLimit: textureLimit() })
       shown = { source, sheet, painted: painted.value, final, key, value }
       return value
     }
