@@ -19,7 +19,7 @@ export const GEOMETRY_PANEL = {
     else context.reset()
   },
   controls: [
-    { type: "slider", key: "depth", fallback: true, label: "Depth", min: 0, max: 80, shown: letters },
+    { type: "slider", key: "depth", fallback: true, label: "Depth", min: 0, max: 80, typedMin: -80, shown: letters },
     { type: "slider", key: "border", fallback: true, label: "Outline width", min: 0, max: 8, step: 0.1 },
     { type: "toggle", key: "clipHoles", label: "See through holes", hint: "Cuts away anything behind a gap that is fully closed in", shown: (get, context) => !context.word && letters(get, context) },
     { type: "toggle", key: "layerWords", label: "Layer words separately", hint: "Each word's outline sits on top of the words around it, instead of behind the whole line", shown: (get, { word, object }) => !word && host.words(object).length > 1 }

@@ -23,6 +23,6 @@ export const TEXTURE_PANEL = {
     { type: "toggle", key: "smooth", label: "Smooth gradient", shown: gradient },
     { type: "dropdown", key: "mix", label: "Mix", options: GRADIENT_MIXES, shown: get => gradient(get) && get("smooth") },
     { type: "button", label: "Spread evenly", press: spread, shown: gradient },
-    { type: "slider", key: "gradientAngle", label: "Angle", min: 0, max: 360, shown: gradient }
+    { type: "slider", key: "gradientAngle", label: "Angle", min: 0, max: 360, typedMin: null, typedMax: null, shown: gradient }
   ]
 }

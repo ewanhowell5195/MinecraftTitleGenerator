@@ -42,19 +42,19 @@
 <template>
   <DataPanel :panel="MATCH_PANEL" :word="word" />
   <Panel v-for="[group, title] of AXIS_PANELS" :key="group" :title="title" :modified="modified[group]" @reset="resetTransform(object, group, word)">
-    <Slider v-for="(key, index) of TRANSFORM_GROUPS[group]" :key="key" inline :label="'XYZ'[index]" v-model="object[k(key)]" :min="TRANSFORM_LIMITS[group][0]" :max="TRANSFORM_LIMITS[group][1]" v-bind="group === 'translation' ? { typedMin: null, typedMax: null } : {}" />
+    <Slider v-for="(key, index) of TRANSFORM_GROUPS[group]" :key="key" inline :label="'XYZ'[index]" v-model="object[k(key)]" :min="TRANSFORM_LIMITS[group][0]" :max="TRANSFORM_LIMITS[group][1]" :typed-min="null" :typed-max="null" />
   </Panel>
   <Panel title="Scale" :modified="modified.scale" @reset="resetTransform(object, 'scale', word)">
     <div class="linked">
       <div class="sliders">
-        <Slider inline label="X" v-model="scaleX" :min="TRANSFORM_LIMITS.scale[0]" :max="TRANSFORM_LIMITS.scale[1]" :typed-max="null" :step="0.05" />
-        <Slider inline label="Y" v-model="scaleY" :min="TRANSFORM_LIMITS.scale[0]" :max="TRANSFORM_LIMITS.scale[1]" :typed-max="null" :step="0.05" />
+        <Slider inline label="X" v-model="scaleX" :min="TRANSFORM_LIMITS.scale[0]" :max="TRANSFORM_LIMITS.scale[1]" :typed-min="null" :typed-max="null" :step="0.05" />
+        <Slider inline label="Y" v-model="scaleY" :min="TRANSFORM_LIMITS.scale[0]" :max="TRANSFORM_LIMITS.scale[1]" :typed-min="null" :typed-max="null" :step="0.05" />
       </div>
       <span class="bracket" :class="{ active: linked }"></span>
       <Button ghost icon="link" :title="linked ? 'Unlink X and Y' : 'Link X and Y so the text keeps its shape'" :active="linked" @click="toggleLink" :aria-label="linked ? 'Unlink X and Y' : 'Link X and Y'" :aria-pressed="linked" />
     </div>
     <div class="linked">
-      <Slider class="grow" inline label="Z" v-model="object[k('scaleZ')]" :min="TRANSFORM_LIMITS.scale[0]" :max="TRANSFORM_LIMITS.scale[1]" :typed-max="null" :step="0.05" />
+      <Slider class="grow" inline label="Z" v-model="object[k('scaleZ')]" :min="TRANSFORM_LIMITS.scale[0]" :max="TRANSFORM_LIMITS.scale[1]" :typed-min="null" :typed-max="null" :step="0.05" />
       <span class="spare"></span>
     </div>
     <DataControls :panel="SCALING_PANEL" :state="scaling" :controls="SCALING_PANEL.controls" />

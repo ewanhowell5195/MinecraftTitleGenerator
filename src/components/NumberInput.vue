@@ -19,6 +19,7 @@
   function typed(event) {
     if (model.value === undefined) return
     const number = event.target.valueAsNumber
+    if (number < limit("min", -Infinity) || number > limit("max", Infinity)) return
     model.value = Number.isNaN(number) ? event.target.value : number
   }
 

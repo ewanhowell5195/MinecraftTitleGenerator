@@ -34,7 +34,7 @@ export const SPACING_PANEL = {
   id: "spacing",
   title: "Spacing",
   controls: [
-    { type: "slider", key: "spacing", label: "Character spacing", min: -6, max: 20, step: 0.1 },
+    { type: "slider", key: "spacing", label: "Character spacing", min: -6, max: 20, typedMin: -32, typedMax: 64, step: 0.1 },
     { type: "slider", key: "spaceWidth", label: "Word spacing", min: 0, max: (get, { font }) => Math.max(40, fontSpace(font) * 2), step: 0.1, read: (get, { font }) => get("spaceWidth") ?? fontSpace(font) },
     { type: "slider", key: "terminatorSpace", label: "Terminator spacing", min: 0, max: (get, { font }) => Math.max(40, fontTerminatorSpace(font) * 2), step: 0.1, read: (get, { font }) => get("terminatorSpace") ?? fontTerminatorSpace(font), shown: (get, { font }) => hasTerminators(font) && (get("terminators") || !!font.forcedTerminators) },
     { type: "toggle", key: "kerning", label: "Kerning", shown: (get, { font }) => Object.keys(font?.kerning ?? {}).length > 0 }

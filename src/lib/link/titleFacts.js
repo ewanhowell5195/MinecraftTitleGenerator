@@ -4,7 +4,8 @@ import { LIMITS } from "../core/limits.js"
 import { decodeTitle } from "./linkformat.js"
 import { unknownSetting } from "./linkKeys.js"
 import { joinWords, lineWords, titleProblem } from "./titleLines.js"
-import { FILE_VERSION } from "../settings/upgrades.js"
+import { FILE_VERSION, upgradeLine } from "../settings/upgrades.js"
+import { outsideRange } from "../settings/ranges.js"
 
 function wordsOf(line) {
   const { spaceBefore } = typeDefaults("top")
@@ -49,6 +50,8 @@ export function shareableTitle(code) {
   if (unknown) return { problem: `This title has a setting that can't be shared: ${unknown}.` }
   const problem = titleProblem(title.lines)
   if (problem) return { problem: `This title can't be shared: ${problem}.` }
+  const outside = title.lines.flatMap(line => lineWords(upgradeLine(line, title.version))).map(outsideRange).find(Boolean)
+  if (outside) return { problem: `This title can't be shared: its ${outside} setting is outside what the editor allows.` }
   const facts = titleFacts(title.lines)
   const over = limitProblem(title.lines, facts)
   if (over) return { problem: over }

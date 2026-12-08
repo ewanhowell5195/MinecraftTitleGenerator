@@ -4,6 +4,7 @@ import { CUSTOM_FONT_KINDS, LINE, snapshot } from "../settings/settings.js"
 import { LAYER, LAYERS } from "../settings/textureDefaults.js"
 import { sameValue } from "../core/values.js"
 import { FILE_VERSION, twistCentres, upgradeLine } from "../settings/upgrades.js"
+import { clampRanges } from "../settings/ranges.js"
 
 export function lineWords({ words, ...line }) {
   return words ? words.map(word => ({ ...line, ...word })) : [line]
@@ -106,5 +107,5 @@ export function titleValues(data) {
   const lines = data.lines.map(line => upgradeLine(line, data.version ?? 0))
   const problem = titleProblem(lines)
   if (problem) throw new Error(problem)
-  return lines.map((line, index) => lineWords(line).map(values => expand(line.words ? { ...values, group: index + 1 } : values)))
+  return lines.map((line, index) => lineWords(line).map(values => clampRanges(expand(line.words ? { ...values, group: index + 1 } : values))))
 }
