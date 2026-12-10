@@ -16,6 +16,8 @@ globalThis.document = { createElement: fakeElement }
 const { frameBounds, framePixels, frameRect, frameSplit, framing, paddingScale, renderVector, setAspect, setResolution, textureSize, textureSizes, useFraming } = await import("#render/framing.js")
 const { outputSize } = await import("#render/compose.js")
 const { view, viewport } = await import("#lib/state/view.js")
+const { SECOND_OUTLINE_PANEL } = await import("#lib/panels/render.js")
+const { host } = await import("#lib/panels/host.js")
 
 useFraming({ view, viewport })
 
@@ -418,5 +420,22 @@ describe("renderVector", () => {
     framing.padding = 5
     viewport.vector = () => ({ width: 1000, height: 500, markup: "" })
     assert.match(await renderVector(), /width="1000" height="510"/)
+  })
+})
+
+describe("second outline", () => {
+  const toggle = SECOND_OUTLINE_PANEL.controls.find(control => control.key === "outline")
+
+  test("starts at four fifths of the most common text border", () => {
+    host.title = { objects: [{ border: 2, wordBorder: null }, { border: 2, wordBorder: null }, { border: 3, wordBorder: null }, { border: 5, wordBorder: 3, hidden: true }] }
+    toggle.write(true)
+    assert.equal(framing.outline, true)
+    assert.equal(framing.outlineWidth, 1.6)
+  })
+
+  test("uses word borders over line borders", () => {
+    host.title = { objects: [{ border: 2, wordBorder: 3 }, { border: 2, wordBorder: 3 }, { border: 2, wordBorder: null }] }
+    toggle.write(true)
+    assert.equal(framing.outlineWidth, 2.4)
   })
 })

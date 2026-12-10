@@ -36,7 +36,7 @@ const DEFAULTS = {
   padding: 0,
   outline: false,
   outlineColour: "#FFFFFF",
-  outlineWidth: 2
+  outlineWidth: 1.6
 }
 
 const DECORATION = ["backgroundEnabled", "backgroundStops", "backgroundSmooth", "backgroundMix", "backgroundAngle", "padding"]

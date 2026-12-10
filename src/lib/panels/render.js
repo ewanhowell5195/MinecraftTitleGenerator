@@ -15,7 +15,7 @@ const backgroundGradient = get => background(get) && get("backgroundStops").leng
 function toggleOutline(on) {
   const widths = host.title.objects.filter(object => !object.hidden).map(object => object.wordBorder ?? object.border)
   const counts = Map.groupBy(widths, width => width)
-  if (on && widths.length) framing.outlineWidth = Array.from(counts.keys()).reduce((best, width) => counts.get(width).length > counts.get(best).length ? width : best)
+  if (on && widths.length) framing.outlineWidth = Math.round(Array.from(counts.keys()).reduce((best, width) => counts.get(width).length > counts.get(best).length ? width : best) * 8) / 10
   framing.outline = on
 }
 
