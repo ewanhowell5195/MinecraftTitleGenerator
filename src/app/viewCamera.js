@@ -46,7 +46,13 @@ export function useViewCamera(rig, { props, entries, invalidate }) {
     baseQuaternion.copy(rig.camera.quaternion)
     baseView.copy(rig.camera.matrixWorldInverse)
     measure(shot)
+    if (orbiting.value && orbit.value === orbitHome) orbit.value = orbitHome = homeOrbit()
     applyView()
+  }
+
+  function homeOrbit() {
+    const { fov, aspect } = lens()
+    return orbitStart(basePosition, new THREE.Box3().setFromPoints(framedTitle.corners).getCenter(new THREE.Vector3()), framedTitle.corners, fov, aspect)
   }
 
   function measure(shot) {
@@ -97,14 +103,15 @@ export function useViewCamera(rig, { props, entries, invalidate }) {
 
   function resetView() {
     pan.value = UNZOOMED
-    if (orbiting.value) orbit.value = orbitHome
+    if (!orbiting.value) return
+    orbit.value = orbitHome
+    fitCamera()
   }
 
   function toggleOrbit() {
     if (!framed) return
     orbiting.value = !orbiting.value
-    const { fov, aspect } = lens()
-    orbitHome = orbiting.value ? orbitStart(basePosition, new THREE.Box3().setFromPoints(framedTitle.corners).getCenter(new THREE.Vector3()), framedTitle.corners, fov, aspect) : null
+    orbitHome = orbiting.value ? homeOrbit() : null
     orbit.value = orbitHome
     if (!orbiting.value) fitCamera()
   }
