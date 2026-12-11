@@ -1,8 +1,7 @@
-import { SPACE_CHAR, characterLabel } from "../lib/font/editor/characters.js"
+import { SPACE_CHAR, keyLabel } from "../lib/font/editor/characters.js"
 import { depthOf } from "../lib/font/editor/depths.js"
 import { rowOfY, yOfRow } from "../lib/font/editor/glyph.js"
 import { depthShade } from "../lib/font/sheet.js"
-import { CREEPER } from "../lib/font/order.js"
 import { GUTTER, GUTTER_GAP } from "./glyphView.js"
 import { font, glyph, selected } from "./store.js"
 
@@ -24,7 +23,7 @@ function line(ctx, fromX, fromY, toX, toY) {
 
 function drawGuide(ctx, centre, baseline, capHeight, width, room) {
   if (UNGUIDED.includes(selected.value)) return
-  const text = characterLabel(selected.value === CREEPER ? font.value.letterCase === "both" ? "A" : "a" : selected.value, font.value.letterCase)
+  const text = keyLabel(font.value, selected.value)
   if (!text.trim()) return
   ctx.save()
   ctx.font = `bold 100px ${GUIDE_FONT}`

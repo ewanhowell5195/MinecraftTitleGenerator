@@ -1,6 +1,6 @@
 import { pixelsOf } from "../lib/texture/canvas.js"
 import { fontFromFiles, fontFromPublished, parseFontJson } from "../lib/font/editor/import.js"
-import { fontFolder, fullName, orderOf } from "../lib/font/catalog.js"
+import { fontFolder, fullName, fullOrder } from "../lib/font/catalog.js"
 import { loadImage } from "../lib/font/font.js"
 import { parseMask } from "../lib/font/sheetParse.js"
 
@@ -39,6 +39,6 @@ export async function fontFromUploads(files) {
 
 export async function fontFromList(entry, fonts) {
   const image = await loadImage(`${fontFolder(entry)}/font.png`)
-  const { list, capHeight, layers } = parseMask(pixelsOf(image), image.width, image.height, orderOf(entry), 0)
+  const { list, capHeight, layers } = parseMask(pixelsOf(image), image.width, image.height, fullOrder(entry), 0)
   return fontFromPublished({ ...entry, name: fullName(entry, fonts) }, list, capHeight, layers)
 }

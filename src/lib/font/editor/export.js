@@ -4,6 +4,7 @@ import { groupedKerning } from "../kerning.js"
 import { DEFAULT_ORDER } from "../order.js"
 import { defaultBorder, defaultDepth } from "#lib/settings/defaults.js"
 import { SPACE_CHAR, charactersOf, previewText } from "./characters.js"
+import { savedAlternates } from "./alternates.js"
 import { DEFAULT_BORDER, DEFAULT_DEPTH, DEFAULT_ID, DEFAULT_SPACE_WIDTH } from "./defaults.js"
 import { fontLayers } from "./depths.js"
 import { inkLeft, isBlank, trimmed, widthOf } from "./glyph.js"
@@ -45,7 +46,8 @@ function canvasOf(font, glyph) {
 
 export function exportJson(font, texture, characters = charactersOf(font)) {
   const entry = { id: fontId(font) || DEFAULT_ID, name: font.name?.trim() }
-  const order = characters.join("")
+  const saved = savedAlternates(font, characters, Object.fromEntries(Object.entries(font.kerning).filter(([, amount]) => amount)))
+  const order = saved.order.join("")
   const authors = authorList(font.authors)
   const description = font.description?.trim()
   const basedOn = font.basedOn?.trim()
@@ -64,11 +66,11 @@ export function exportJson(font, texture, characters = charactersOf(font)) {
   if (font.allFaces) entry.allFaces = font.allFaces === "fade" ? "fade" : true
   if (font.layerDepth === "independent" && fontLayers(font)) entry.layerDepth = "independent"
   if (font.terminatorSpace && !font.defineSpace && (font.terminatorSpaceWidth ?? font.spaceWidth) !== font.spaceWidth) entry.terminatorSpaceWidth = font.terminatorSpaceWidth
-  const kerning = Object.fromEntries(Object.entries(font.kerning).filter(([, amount]) => amount))
-  if (Object.keys(kerning).length) entry.kerning = groupedKerning(kerning)
-  const canvas = Object.fromEntries(Array.from(order).flatMap(char => {
-    const saved = font.glyphs[char] && canvasOf(font, font.glyphs[char])
-    return saved ? [[char, saved]] : []
+  if (Object.keys(saved.kerning).length) entry.kerning = groupedKerning(saved.kerning)
+  if (saved.alternates) entry.alternates = saved.alternates
+  const canvas = Object.fromEntries(characters.flatMap(char => {
+    const shape = font.glyphs[char] && canvasOf(font, font.glyphs[char])
+    return shape ? [[saved.keys.get(char) ?? char, shape]] : []
   }))
   entry.editor = { height: font.height, width: font.width, grid: font.grid, density: font.density, ...(font.letterCase === "lower" && { letterCase: "lower" }), ...(Object.keys(canvas).length && { canvas }), texture, ...(font.template && { template: font.template }), ...(font.requireCharacters === false && { requireCharacters: false, ...(font.omitted?.length && { omitted: font.omitted.join("") }) }) }
   return entry

@@ -1,4 +1,6 @@
 import { CREEPER, DEFAULT_ORDER, OPENING_QUOTE, TERMINATOR_CLOSE, TERMINATOR_OPEN } from "../order.js"
+import { isAlternateKey } from "../alternates.js"
+import { addCreeper, alternateOf, casedAlternates, hasCreeper, isAlternate, laterKeys } from "./alternates.js"
 
 export const SPACE_CHAR = " "
 export const REQUIRED_CHARACTERS = Array.from(DEFAULT_ORDER).filter(char => char !== CREEPER)
@@ -58,6 +60,15 @@ export function characterLabel(char, letterCase) {
   return LABELS[char] ?? shownAs(char, letterCase)
 }
 
+export function keyName(font, key) {
+  return alternateOf(font, key)?.name ?? characterName(key, font.letterCase)
+}
+
+export function keyLabel(font, key) {
+  const alternate = alternateOf(font, key)
+  return alternate ? shownAs(alternate.char, font.letterCase) : characterLabel(key, font.letterCase)
+}
+
 function withCases(font, list) {
   return font.letterCase === "both" ? list.flatMap(char => hasCase(char) ? [char.toUpperCase(), char] : [char]) : list
 }
@@ -67,7 +78,11 @@ function requiredOf(font) {
 }
 
 export function charactersOf(font) {
-  return (font.creeper ? [CREEPER] : []).concat(withCases(font, requiredOf(font)), withCases(font, font.extras), font.defineSpace ? [SPACE_CHAR] : [])
+  return (hasCreeper(font) ? [CREEPER] : []).concat(plainCharacters(font), laterKeys(font))
+}
+
+export function plainCharacters(font) {
+  return withCases(font, requiredOf(font)).concat(withCases(font, font.extras).filter(char => !isAlternate(font, char)), font.defineSpace ? [SPACE_CHAR] : [])
 }
 
 export function bothCases(list) {
@@ -89,7 +104,7 @@ export function setRequireCharacters(font, on) {
 }
 
 export function extrasOf(chars) {
-  return Array.from(new Set(chars.map(canonical).filter(char => isOptional(char) && char !== CREEPER && char !== SPACE_CHAR)))
+  return Array.from(new Set(chars.map(canonical).filter(char => isOptional(char) && char !== CREEPER && char !== SPACE_CHAR && !isAlternateKey(char))))
 }
 
 export function addCharacters(font, text) {
@@ -98,12 +113,12 @@ export function addCharacters(font, text) {
   const refused = []
   for (const typed of Array.from(text.normalize("NFC"))) {
     const char = canonical(typed)
-    if (charactersOf(next).map(canonical).includes(char) || refused.includes(char)) continue
+    if (charactersOf(next).map(canonical).includes(char) || refused.includes(char) || isAlternateKey(char)) continue
     if (NOTHING_TO_DRAW.test(char)) {
       refused.push(char)
       continue
     }
-    if (char === CREEPER) next = { ...next, creeper: true }
+    if (char === CREEPER) next = addCreeper(next)
     else if (!isOptional(char)) next = { ...next, omitted: (next.omitted ?? []).filter(item => item !== char) }
     else if (char === SPACE_CHAR) next = { ...next, defineSpace: true }
     else if (char.trim()) next = { ...next, extras: next.extras.concat(char) }
@@ -119,7 +134,7 @@ export function removeCharacter(font, char) {
   const kept = map => Object.fromEntries(Object.entries(map ?? {}).filter(([key]) => !Array.from(key).some(item => forms.includes(item))))
   const next = { ...font, glyphs: kept(font.glyphs), kerning: kept(font.kerning), extras: font.extras.filter(item => item !== base) }
   if (font.hidden) next.hidden = { ...font.hidden, glyphs: kept(font.hidden.glyphs), kerning: kept(font.hidden.kerning) }
-  if (char === CREEPER) next.creeper = false
+  if (char === CREEPER) next.alternates = (font.alternates ?? []).filter(alternate => alternate.key !== CREEPER)
   if (char === SPACE_CHAR) next.defineSpace = false
   if (!isOptional(base)) next.omitted = (font.omitted ?? []).concat(base)
   return next
@@ -151,7 +166,7 @@ function keyed(key, change) {
 
 export function setLetterCase(font, letterCase) {
   if (letterCase === font.letterCase) return font
-  const next = { ...font, letterCase, hidden: {} }
+  const next = { ...font, letterCase, hidden: {}, ...(font.alternates && { alternates: casedAlternates(font.alternates, letterCase) }) }
   for (const key of ["glyphs", "imported", "kerning"]) {
     const all = Object.entries(font.hidden?.[key] ?? {}).concat(Object.entries(font[key] ?? {}).map(([stored, value]) => [keyed(stored, char => trueKey(char, font.letterCase)), value]))
     const shown = {}

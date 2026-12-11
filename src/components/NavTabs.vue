@@ -21,7 +21,7 @@
   <FluidTabs v-model="model" :tabs="tabs" tab-style="nav" class="nav-tabs" :class="{ icons }" wrap @contextmenu="menu">
     <template #label="{ tab }">
       <Icon v-if="icons" :name="tab.icon" :size="20" />
-      <span :class="{ current: tab.id === model }" :data-tab="tab.id">{{ tab.label }}</span>
+      <span :class="{ current: tab.id === model }" :data-tab="tab.id">{{ tab.label }}<span v-if="tab.alert" class="alert" v-tooltip="tab.alert" :aria-label="tab.alert">!</span></span>
     </template>
   </FluidTabs>
 </template>
@@ -43,6 +43,12 @@
   .nav-tabs :deep(.tab-bar-button) {
     font-weight: 600;
     color: var(--faint);
+  }
+
+  .alert {
+    margin-left: 4px;
+    color: var(--warn);
+    font-weight: 800;
   }
 
   .nav-tabs:where(:not(.icons)) :deep(.tab-bar-button) {

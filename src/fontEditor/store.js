@@ -1,7 +1,8 @@
 import { computed, ref, shallowRef, watch } from "vue"
 import { authorList } from "../lib/core/authors.js"
 import { DEFAULT_ORDER } from "../lib/font/order.js"
-import { charactersOf, sameCharacter, setLetterCase } from "../lib/font/editor/characters.js"
+import { plainCharacters, sameCharacter, setLetterCase } from "../lib/font/editor/characters.js"
+import { alternatesOf, creeperAlternate } from "../lib/font/editor/alternates.js"
 import { depthCode, depthOf } from "../lib/font/editor/depths.js"
 import { flatTexture, savedJson, stripTexture } from "../lib/font/editor/export.js"
 import { glyphOf, sameGlyph, setGlyph } from "../lib/font/editor/glyph.js"
@@ -30,6 +31,7 @@ export const DEFAULT_PREVIEW = "Minecraft"
 export const previewText = ref(DEFAULT_PREVIEW)
 export const previewShown = computed(() => previewText.value.trim() ? previewText.value : DEFAULT_PREVIEW)
 export const previewTerminators = ref(false)
+export const previewAlternates = ref({})
 export const previewStretch = ref(0)
 export const pencilDepth = ref(100)
 export const previewMode = ref("2d")
@@ -40,6 +42,7 @@ export const submissionError = ref("")
 export const importing = shallowRef(null)
 export const pendingFont = shallowRef(null)
 export const opened = ref(0)
+export const characterTab = ref("characters")
 
 const undoStack = shallowRef([])
 const redoStack = shallowRef([])
@@ -50,7 +53,9 @@ let strokeStart = null
 
 export const canUndo = computed(() => undoStack.value.length > 0)
 export const canRedo = computed(() => redoStack.value.length > 0)
-export const characters = computed(() => font.value ? charactersOf(font.value) : [])
+export const characters = computed(() => font.value ? plainCharacters(font.value) : [])
+export const alternateKeys = computed(() => font.value ? alternatesOf(font.value).map(alternate => alternate.key) : [])
+export const tabKeys = computed(() => characterTab.value === "alternates" ? alternateKeys.value : characters.value)
 export const glyph = computed(() => font.value ? glyphOf(font.value, selected.value) : null)
 
 function remember() {
@@ -168,7 +173,8 @@ export function redo() {
 }
 
 function keepSelection() {
-  if (!characters.value.includes(selected.value)) selected.value = characters.value[0]
+  if (characters.value.includes(selected.value) || alternateKeys.value.includes(selected.value)) return
+  selected.value = tabKeys.value[0] ?? characters.value[0]
 }
 
 export function openFont(next, submission = null) {
@@ -183,10 +189,12 @@ export function openFont(next, submission = null) {
   arrowsMove.value = "drawing"
   previewText.value = DEFAULT_PREVIEW
   previewTerminators.value = false
+  previewAlternates.value = {}
   previewStretch.value = 0
   pencilDepth.value = 100
   previewMode.value = "2d"
-  selected.value = charactersOf(next).find(char => /[a-z]/i.test(char)) ?? charactersOf(next)[0]
+  selected.value = plainCharacters(next).find(char => /[a-z]/i.test(char)) ?? plainCharacters(next)[0]
+  characterTab.value = "characters"
   opened.value++
 }
 
@@ -217,12 +225,17 @@ function save() {
   }
 }
 
+function savedAlternates(saved) {
+  if (saved.alternates) return saved.alternates
+  return saved.creeper ?? true ? [creeperAlternate(saved.letterCase ?? "upper")] : []
+}
+
 export function restoreFont() {
   const text = localStorage.getItem(STORAGE_KEY)
   if (!text) return
   const saved = JSON.parse(text)
   if (saved.version !== 1) throw new Error(`the saved font is version ${saved.version}, which this editor can't read`)
-  font.value = { ...saved.font, authors: authorList(saved.font.authors ?? saved.font.author), creeper: saved.font.creeper ?? true, extras: saved.font.extras ?? [], letterCase: saved.font.letterCase ?? "upper" }
+  font.value = { ...saved.font, authors: authorList(saved.font.authors ?? saved.font.author), alternates: savedAlternates(saved.font), extras: saved.font.extras ?? [], letterCase: saved.font.letterCase ?? "upper" }
   selected.value = saved.selected
   editingSubmission.value = saved.submission ?? null
   keepSelection()

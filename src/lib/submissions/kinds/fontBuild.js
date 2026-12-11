@@ -4,6 +4,7 @@ import { parseMask } from "#lib/font/sheetParse.js"
 import { automaticPreview, charactersOf } from "#lib/font/editor/characters.js"
 import { exportJson, savedJson } from "#lib/font/editor/export.js"
 import { glyphOf, isBlank } from "#lib/font/editor/glyph.js"
+import { LINE_TYPES, savedAlternates } from "#lib/font/editor/alternates.js"
 import { fontFromFiles, parseFontJson } from "#lib/font/editor/import.js"
 import { autoStretch, parsedSheet } from "#lib/font/editor/sheet.js"
 import { DEFAULT_ORDER } from "#lib/font/order.js"
@@ -43,6 +44,16 @@ function stripField(item) {
   return layer.layer || skip.skip ? { id: item.id.trim(), ...layer, ...skip } : item.id.trim()
 }
 
+function cleanKerning(kerning) {
+  return Object.fromEntries(Object.entries(kerning).filter(([amount, pairs]) => Number.isFinite(Number(amount)) && Array.isArray(pairs)).map(([amount, pairs]) => [amount, pairs.filter(pair => typeof pair === "string")]))
+}
+
+function alternateField(item) {
+  if (!isRecord(item) || typeof item.name !== "string" || typeof item.char !== "string") return null
+  const lines = Array.isArray(item.default) ? item.default.filter(type => LINE_TYPES.some(line => line.id === type)) : []
+  return { name: item.name.trim(), char: item.char, ...(typeof item.glyph === "string" && { glyph: item.glyph }), ...(lines.length && { default: lines }), ...(isRecord(item.kerning) && { kerning: cleanKerning(item.kerning) }) }
+}
+
 function trimmedText(fields) {
   return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, key === "order" ? value : value.trim()]))
 }
@@ -54,7 +65,8 @@ export function fontJsonFields(entry) {
   if (authors.length) clean.authors = authors
   if (Array.isArray(entry.strips)) clean.strips = entry.strips.map(stripField).filter(Boolean)
   if (entry.allFaces === "fade") clean.allFaces = "fade"
-  if (isRecord(entry.kerning)) clean.kerning = Object.fromEntries(Object.entries(entry.kerning).filter(([amount, pairs]) => Number.isFinite(Number(amount)) && Array.isArray(pairs)).map(([amount, pairs]) => [amount, pairs.filter(pair => typeof pair === "string")]))
+  if (isRecord(entry.kerning)) clean.kerning = cleanKerning(entry.kerning)
+  if (Array.isArray(entry.alternates)) clean.alternates = entry.alternates.map(alternateField).filter(Boolean)
   if (entry.layerDepth === "independent") clean.layerDepth = "independent"
   if (isRecord(entry.editor)) clean.editor = { ...picked(entry.editor, EDITOR_NUMBERS, "number"), ...picked(entry.editor, ["letterCase", "texture", "omitted"], "string"), ...picked(entry.editor, ["requireCharacters"], "boolean") }
   return clean
@@ -135,22 +147,23 @@ function sheetUrl(sheet) {
 export function storedFont(bytes) {
   const { fields, font } = submittedFont(bytes)
   if (!Object.values(font.glyphs).some(isBlank)) return fields
-  const { order, editor: { canvas, ...editor } } = savedJson(font, sheetUrl)
-  const { order: before, ...kept } = fields
-  return { ...kept, ...(order !== undefined && { order }), editor }
+  const { order, alternates, editor: { canvas, ...editor } } = savedJson(font, sheetUrl)
+  const { order: before, alternates: listed, ...kept } = fields
+  return { ...kept, ...(order !== undefined && { order }), ...(alternates && { alternates }), editor }
 }
 
 export function ownFont(font, parentId = null) {
   const { cells, capHeight, layers } = drawnCells(withMarks(font))
   const drawn = cells.map(cell => cell.char)
-  const { order, kerning, ...settings } = exported(font)
+  const { order, kerning, alternates, ...settings } = exported(font)
   if (settings.basedOn === parentId) delete settings.basedOn
-  const pairs = ownKerning(font, drawn)
+  const saved = savedAlternates(font, drawn, ownKerning(font, drawn))
   const entry = { ...settings }
-  if (drawn.join("") !== DEFAULT_ORDER) entry.order = drawn.join("")
-  const preview = entry.preview ?? automaticPreview(drawn)
+  if (saved.order.join("") !== DEFAULT_ORDER) entry.order = saved.order.join("")
+  const preview = entry.preview ?? automaticPreview(saved.order)
   if (preview) entry.preview = preview
-  if (Object.keys(pairs).length) entry.kerning = groupedKerning(pairs)
+  if (Object.keys(saved.kerning).length) entry.kerning = groupedKerning(saved.kerning)
+  if (saved.alternates) entry.alternates = saved.alternates
   entry.editor = { width: font.width, grid: font.grid, ...(font.density > 1 && { density: font.density }) }
   const sheet = drawSheet(cells, capHeight, { keepRows: true, layers })
   const parsed = parseMask(sheet.data, sheet.width, sheet.height, drawn.join(""), defaultBorder("top", entry))

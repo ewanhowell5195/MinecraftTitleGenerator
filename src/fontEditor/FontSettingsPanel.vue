@@ -12,7 +12,7 @@
   import UploadField from "../components/UploadField.vue"
   import { fullName } from "../lib/font/catalog.js"
   import { loadFontList } from "../lib/font/font.js"
-  import { PREVIEW_LENGTH, automaticPreview, characterName, charactersOf, previewText, setRequireCharacters, shownAs, thumbnailText, undrawnPreview } from "../lib/font/editor/characters.js"
+  import { PREVIEW_LENGTH, automaticPreview, characterName, plainCharacters, previewText, setRequireCharacters, shownAs, thumbnailText, undrawnPreview } from "../lib/font/editor/characters.js"
   import { DEFAULT_BORDER, DEFAULT_DEPTH, DEFAULT_ID, DEFAULT_SPACE_WIDTH, LETTER_CASES } from "../lib/font/editor/defaults.js"
   import { fontLayers } from "../lib/font/editor/depths.js"
   import { exportJson, flatTexture, fontId, slug } from "../lib/font/editor/export.js"
@@ -96,7 +96,7 @@
       id: sameId ? `${fullName(sameId, published.value)} already uses this ID, so the generator would treat your font as that one.` : null
     }
   })
-  const drawn = computed(() => charactersOf(font.value).filter(char => !isBlank(glyphOf(font.value, char))))
+  const drawn = computed(() => plainCharacters(font.value).filter(char => !isBlank(glyphOf(font.value, char))))
   const automaticThumbnail = computed(() => Array.from(automaticPreview(drawn.value) ?? (font.value.letterCase === "both" ? "ABC" : "abc"), char => shownAs(char, font.value.letterCase)).join(""))
   const thumbnailPicture = computed(() => {
     const entry = exportJson(font.value, "")

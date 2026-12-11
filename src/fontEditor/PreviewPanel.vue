@@ -6,7 +6,9 @@
   import Slider from "../components/Slider.vue"
   import { editorLine, useServedFont } from "./editorLine.js"
   import { previewFont, drawText } from "./textCanvas.js"
-  import { font, previewMode as mode, previewStretch as stretch, previewTerminators as terminators, previewText as text, previewShown as shown, DEFAULT_PREVIEW } from "./store.js"
+  import { alternatesOf } from "../lib/font/editor/alternates.js"
+  import { glyphOf, isBlank } from "../lib/font/editor/glyph.js"
+  import { font, previewMode as mode, previewStretch as stretch, previewTerminators as terminators, previewAlternates as chosen, previewText as text, previewShown as shown, DEFAULT_PREVIEW } from "./store.js"
 
   const SPLIT_WIDTH = 640
   const EMPTY = "Nothing to show yet. Draw the characters in your preview text."
@@ -19,7 +21,16 @@
   const wide = ref(true)
   const live = computed(() => wide.value || mode.value === "3d")
   const { entry, settled } = useServedFont("preview", () => live.value ? { font: font.value } : null)
-  const lines = computed(() => entry.value ? [editorLine(entry.value, shown.value, { terminators: terminators.value, stretch: 1 + stretch.value / 100 })] : [])
+  const lines = computed(() => entry.value ? [editorLine(entry.value, shown.value, { terminators: terminators.value, stretch: 1 + stretch.value / 100, alternates: { ...chosen.value } })] : [])
+  const toggles = computed(() => alternatesOf(font.value).filter(alternate => !isBlank(glyphOf(font.value, alternate.key))))
+
+  function isOn(alternate) {
+    return chosen.value[alternate.name] ?? alternate.default.includes("top")
+  }
+
+  function toggle(alternate, on) {
+    chosen.value = { ...chosen.value, [alternate.name]: on }
+  }
   let observer = null
   let frame = 0
 
@@ -31,7 +42,7 @@
   function draw() {
     if (!canvas.value || !holder.value) return
     try {
-      empty.value = !drawText(canvas.value, previewFont(font.value), shown.value, { maxWidth: holder.value.clientWidth - 16, maxHeight: holder.value.clientHeight - 16, terminators: terminators.value, stretch: 1 + stretch.value / 100 })
+      empty.value = !drawText(canvas.value, previewFont(font.value), shown.value, { maxWidth: holder.value.clientWidth - 16, maxHeight: holder.value.clientHeight - 16, terminators: terminators.value, stretch: 1 + stretch.value / 100, alternates: chosen.value })
       error.value = ""
     } catch (err) {
       error.value = err.message
@@ -58,7 +69,7 @@
     cancelAnimationFrame(frame)
   })
 
-  watch([font, shown, terminators, mode, stretch], schedule)
+  watch([font, shown, terminators, mode, stretch, chosen], schedule)
 </script>
 
 <template>
@@ -72,6 +83,7 @@
         <Slider inline label="Stretch" :min="0" :max="100" v-model="stretch" />
       </div>
       <Checkbox label="Terminators" :model-value="terminators || font.forcedTerminators" :disabled="font.forcedTerminators" v-tooltip="font.forcedTerminators ? 'This font always uses terminators' : 'Add the ┫ ┣ line terminators'" @update:model-value="terminators = $event" />
+      <Checkbox v-for="alternate of toggles" :key="alternate.key" :label="alternate.name" :model-value="isOn(alternate)" @update:model-value="toggle(alternate, $event)" />
     </div>
     <div ref="views" class="views" :class="{ split: wide }">
       <div v-show="wide || mode === '2d'" ref="holder" class="view">
@@ -104,13 +116,14 @@
 
   .bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 14px;
+    gap: 8px 14px;
   }
 
   .bar .text {
     flex: 1;
-    min-width: 0;
+    min-width: 200px;
   }
 
   .text input.single {

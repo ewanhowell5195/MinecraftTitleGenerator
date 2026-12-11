@@ -39,7 +39,7 @@ function drawnSheet(font, chars) {
 
 function builtSheet(font) {
   const chars = charactersOf(font)
-  const key = `${font.height},${font.width},${font.density},${font.letterCase},${font.creeper},${font.defineSpace},${font.extras.join("")},${(font.depths ?? []).join()},${chars.join("")}`
+  const key = `${font.height},${font.width},${font.density},${font.letterCase},${font.defineSpace},${font.extras.join("")},${(font.depths ?? []).join()},${chars.join("")}`
   let built = sheets.get(font.glyphs)
   if (built?.key !== key) {
     const capHeight = font.height * font.density

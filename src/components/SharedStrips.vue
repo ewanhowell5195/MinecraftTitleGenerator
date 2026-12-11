@@ -16,7 +16,7 @@
   import { loadFontList } from "../lib/font/font.js"
   import { stripsOf } from "../lib/font/catalog.js"
   import { parsedSheet } from "../lib/font/editor/sheet.js"
-  import { charactersOf, thumbnailText } from "../lib/font/editor/characters.js"
+  import { plainCharacters, thumbnailText } from "../lib/font/editor/characters.js"
   import { glyphOf, isBlank } from "../lib/font/editor/glyph.js"
   import { titleCase } from "../lib/core/names.js"
   import { loadStats } from "../lib/state/stats.js"
@@ -150,7 +150,7 @@
     const token = ++thumbsToken
     const layer = layerOf()
     const font = toRaw(props.font)
-    const scene = thumbnailScene(font, null, props.sample ?? thumbnailText(font, charactersOf(font).filter(char => !isBlank(glyphOf(font, char)))), layer ? layer - 1 : null)
+    const scene = thumbnailScene(font, null, props.sample ?? thumbnailText(font, plainCharacters(font).filter(char => !isBlank(glyphOf(font, char)))), layer ? layer - 1 : null)
     if (!scene) {
       thumbs.value = {}
       return

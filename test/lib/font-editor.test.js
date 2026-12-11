@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 import { parseMask } from "#lib/font/sheetParse.js"
 import { CREEPER, DEFAULT_ORDER, OPENING_QUOTE } from "#lib/font/order.js"
-import { MULTICASE_CHARACTERS, REQUIRED_CHARACTERS, SPACE_CHAR, addCharacters, canDelete, chooseCharacters, setRequireCharacters, characterLabel, charactersOf, sameCharacter, setLetterCase, isOptional, removeCharacter } from "#lib/font/editor/characters.js"
+import { MULTICASE_CHARACTERS, REQUIRED_CHARACTERS, SPACE_CHAR, addCharacters, canDelete, chooseCharacters, setRequireCharacters, characterLabel, charactersOf, plainCharacters, sameCharacter, setLetterCase, isOptional, removeCharacter } from "#lib/font/editor/characters.js"
 import { createFont } from "#lib/font/editor/defaults.js"
 import { depthCode, depthOf, fontLayers } from "#lib/font/editor/depths.js"
 import { exportJson, savedJson, slug } from "#lib/font/editor/export.js"
@@ -21,9 +21,10 @@ function strokeCell(font, char, x, y) {
 }
 
 describe("characters", () => {
-  test("every font gets the forced list in order, with the creeper only on request", () => {
-    assert.equal(charactersOf(createFont()).join(""), DEFAULT_ORDER.replace(CREEPER, ""))
-    assert.equal(charactersOf({ ...createFont(), creeper: true }).join(""), DEFAULT_ORDER)
+  test("every font gets the forced list in order, and new fonts start with the creeper as an alternate", () => {
+    assert.equal(charactersOf(createFont()).join(""), DEFAULT_ORDER)
+    assert.equal(plainCharacters(createFont()).join(""), DEFAULT_ORDER.replace(CREEPER, ""))
+    assert.equal(charactersOf({ ...createFont(), alternates: [] }).join(""), DEFAULT_ORDER.replace(CREEPER, ""))
   })
 
   test("added characters go after the forced list and a space goes last", () => {
@@ -71,12 +72,12 @@ describe("characters", () => {
 
   test("a custom character set leaves out the defaults it doesn't list", () => {
     const { font, added } = chooseCharacters(createFont(), "abc\nбб 0")
-    assert.deepEqual(charactersOf(font), ["a", "b", "c", "0", "┫", "┣", "б"])
+    assert.deepEqual(plainCharacters(font), ["a", "b", "c", "0", "┫", "┣", "б"])
     assert.deepEqual([added, font.requireCharacters], [["б"], false])
     assert.ok(!canDelete(font, "┫") && !canDelete(font, "┣") && canDelete(font, "a"))
     const both = chooseCharacters(setLetterCase(createFont(), "both"), "Ab")
-    assert.deepEqual(charactersOf(both.font), ["A", "a", "B", "b", "┫", "┣"])
-    const quotes = charactersOf(chooseCharacters(createFont(), "a'").font)
+    assert.deepEqual(plainCharacters(both.font), ["A", "a", "B", "b", "┫", "┣"])
+    const quotes = plainCharacters(chooseCharacters(createFont(), "a'").font)
     assert.ok(quotes.includes("'") && quotes.includes(OPENING_QUOTE))
     assert.ok(!charactersOf(chooseCharacters(createFont(), "a").font).includes(OPENING_QUOTE))
     const all = chooseCharacters(createFont(), REQUIRED_CHARACTERS.join("") + "é")
@@ -151,7 +152,7 @@ describe("depth", () => {
 })
 
 describe("letter case", () => {
-  const both = { ...createFont(), letterCase: "both" }
+  const both = { ...createFont(), letterCase: "both", alternates: [] }
 
   test("a font with both cases lists each capital just before its lowercase letter", () => {
     assert.equal(charactersOf(both).join(""), Array.from("abcdefghijklmnopqrstuvwxyz", char => char.toUpperCase() + char).join("") + DEFAULT_ORDER.replace(CREEPER, "").slice(26))
@@ -177,7 +178,7 @@ describe("letter case", () => {
   test("one case hides the other, and switching back brings it back", () => {
     let font = strokeCell(strokeCell({ ...both, kerning: { AV: 2, av: 1 } }, "A", 0, 0), "a", 1, 0)
     const upper = setLetterCase(font, "upper")
-    assert.equal(charactersOf(upper).join(""), DEFAULT_ORDER.replace(CREEPER, ""))
+    assert.equal(plainCharacters(upper).join(""), DEFAULT_ORDER.replace(CREEPER, ""))
     assert.deepEqual(upper.glyphs.a, font.glyphs.A)
     assert.deepEqual(upper.kerning, { av: 2 })
     const lower = setLetterCase(upper, "lower")
@@ -422,7 +423,7 @@ describe("the sheet", () => {
   test("a blank font parses with every character and the right cap height", () => {
     const { list, capHeight } = sheetOf(createFont())
     assert.equal(capHeight, 40)
-    assert.equal(list.length, Array.from(DEFAULT_ORDER).length - 1)
+    assert.equal(list.length, Array.from(DEFAULT_ORDER).length)
   })
 
   test("uses only the sheet's exact colours", () => {
@@ -502,7 +503,7 @@ describe("saving and reopening", () => {
     return fontFromFiles({ sheet: parts.includes("sheet") ? sheet : null, json: parts.includes("json") ? json : null })
   }
 
-  let original = { ...createFont({ height: 10, width: 6, grid: 2, density: 4 }), creeper: true, name: "My Own Font", authors: ["someone", "Friend"], description: "words", depth: 16, border: 3, spaceWidth: 12, characterSpacing: 2, forcedTerminators: true, terminatorSpace: true, autoBorder: true, flat: true, overlay: true, strips: ["minecraft-ten"], kerning: { av: 4 }, basedOn: "minecraft-ten" }
+  let original = { ...createFont({ height: 10, width: 6, grid: 2, density: 4 }), name: "My Own Font", authors: ["someone", "Friend"], description: "words", depth: 16, border: 3, spaceWidth: 12, characterSpacing: 2, forcedTerminators: true, terminatorSpace: true, autoBorder: true, flat: true, overlay: true, strips: ["minecraft-ten"], kerning: { av: 4 }, basedOn: "minecraft-ten" }
   original = strokeCell(original, "a", 1, 2)
   original = changeGlyph(original, "g", { below: 2, width: 8 })
   original = strokeCell(original, "g", 7, -2)
@@ -544,17 +545,17 @@ describe("saving and reopening", () => {
   })
 
   test("defaults are left out of the JSON", () => {
-    assert.deepEqual(Object.keys(exportJson({ ...createFont(), creeper: true, terminatorSpace: false }, "t")), ["id", "name", "editor"])
+    assert.deepEqual(Object.keys(exportJson({ ...createFont(), terminatorSpace: false }, "t")), ["id", "name", "editor"])
   })
 
   test("new fonts leave a space beside the terminators, opened fonts without the setting do not", () => {
     assert.equal(createFont().terminatorSpace, true)
-    assert.equal(exportJson({ ...createFont(), creeper: true }, "t").terminatorSpace, true)
+    assert.equal(exportJson(createFont(), "t").terminatorSpace, true)
     assert.equal(fontFromFiles({ json: { id: "t", name: "T" } }).terminatorSpace, false)
   })
 
   test("a terminator space width is saved only while the space is on and no space is drawn", () => {
-    const font = { ...createFont(), creeper: true, terminatorSpaceWidth: 4 }
+    const font = { ...createFont(), terminatorSpaceWidth: 4 }
     assert.equal(exportJson(font, "t").terminatorSpaceWidth, 4)
     assert.equal(exportJson({ ...font, terminatorSpace: false }, "t").terminatorSpaceWidth, undefined)
     assert.equal(exportJson({ ...font, defineSpace: true }, "t").terminatorSpaceWidth, undefined)
@@ -564,8 +565,8 @@ describe("saving and reopening", () => {
   })
 
   test("any change to the characters lists the order, except a drawn space after the default ones", () => {
-    assert.equal(exportJson({ ...createFont(), creeper: true, defineSpace: true }, "t").order, undefined)
-    assert.equal(exportJson(createFont(), "t").order, DEFAULT_ORDER.replace(CREEPER, ""))
+    assert.equal(exportJson({ ...createFont(), defineSpace: true }, "t").order, undefined)
+    assert.equal(exportJson({ ...createFont(), alternates: [] }, "t").order, DEFAULT_ORDER.replace(CREEPER, ""))
   })
 
   test("a saved font leaves out the characters with nothing drawn, and reopening it brings the required ones back blank", () => {
@@ -585,16 +586,16 @@ describe("saving and reopening", () => {
   })
 
   test("a font with nothing drawn is saved whole", () => {
-    assert.deepEqual(savedCharacters(createFont()), REQUIRED_CHARACTERS)
-    assert.equal(savedJson(createFont(), () => "t").order, REQUIRED_CHARACTERS.join(""))
+    assert.deepEqual(savedCharacters(createFont()), [CREEPER].concat(REQUIRED_CHARACTERS))
+    assert.equal(savedJson(createFont(), () => "t").order, undefined)
   })
 
   test("added characters and a missing creeper survive saving", () => {
-    const font = strokeCell(addCharacters(createFont({ height: 8, width: 4, grid: 1 }), "б").font, "б", 1, 1)
+    const font = strokeCell(addCharacters({ ...createFont({ height: 8, width: 4, grid: 1 }), alternates: [] }, "б").font, "б", 1, 1)
     const restored = roundTrip(font, ["sheet", "json"])
-    assert.deepEqual([restored.creeper, restored.extras], [false, ["б"]])
+    assert.deepEqual([restored.alternates, restored.extras], [[], ["б"]])
     assert.deepEqual(sheetOf(restored).list.map(comparable), sheetOf(font).list.map(comparable))
-    assert.deepEqual([fontFromFiles({ sheet: buildSheet(createFont()) }).creeper, fontFromFiles({ sheet: buildSheet({ ...createFont(), creeper: true }) }).creeper], [false, true])
+    assert.deepEqual([fontFromFiles({ sheet: buildSheet({ ...createFont(), alternates: [] }) }).alternates, fontFromFiles({ sheet: buildSheet(createFont()) }).alternates.map(alternate => alternate.key)], [[], [CREEPER]])
   })
 
   test("both files restore everything", () => {
@@ -632,7 +633,7 @@ describe("saving and reopening", () => {
 
   test("a JSON order turns on the creeper, the space and added characters", () => {
     const restored = fontFromFiles({ json: { order: `${CREEPER}abc ` + "б" } })
-    assert.deepEqual([restored.creeper, restored.defineSpace, restored.extras], [true, true, ["б"]])
+    assert.deepEqual([restored.alternates.map(alternate => alternate.key), restored.defineSpace, restored.extras], [[CREEPER], true, ["б"]])
   })
 
   test("canvases with room around the drawing come back as they were", () => {

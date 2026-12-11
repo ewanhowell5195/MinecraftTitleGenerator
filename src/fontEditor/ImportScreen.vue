@@ -6,7 +6,7 @@
   import Notice from "../components/Notice.vue"
   import NumberInput from "../components/NumberInput.vue"
   import Segments from "../components/Segments.vue"
-  import { ALWAYS_REQUIRED, REQUIRED_CHARACTERS, charactersOf, chooseCharacters, hasCase, setLetterCase } from "../lib/font/editor/characters.js"
+  import { ALWAYS_REQUIRED, REQUIRED_CHARACTERS, chooseCharacters, hasCase, plainCharacters, setLetterCase } from "../lib/font/editor/characters.js"
   import { LETTER_CASES } from "../lib/font/editor/defaults.js"
   import { glyphOf, isBlank } from "../lib/font/editor/glyph.js"
   import CharacterBrowser from "./CharacterBrowser.vue"
@@ -14,7 +14,7 @@
   import SizeStats from "./SizeStats.vue"
   import ResetButton from "./ResetButton.vue"
   import { limitSize, resettable } from "./sizeLimit.js"
-  import { CREEPER, OPENING_QUOTE } from "../lib/font/order.js"
+  import { OPENING_QUOTE } from "../lib/font/order.js"
   import { startFont } from "./store.js"
   import { glyphsFromSource, templateFamily, withTemplateGlyphs } from "./template.js"
   import { drawTiles, fitCell, tileLine } from "./glyphTiles.js"
@@ -52,7 +52,7 @@
       const cased = setLetterCase({ ...font, grid: square.value }, letterCase.value)
       if (characterSet.value === "default") return { font: cased }
       const { font: kept, added } = chooseCharacters(cased, chosen.value)
-      if (!charactersOf(kept).length) return { error: "Type at least one character for the font to have." }
+      if (!plainCharacters(kept).length) return { error: "Type at least one character for the font to have." }
       return { font: fromSource.value ? withTemplateGlyphs(kept, glyphsFromSource(props.picked.shapeOf, props.picked.source, kept, added, square.value)) : kept }
     } catch (err) {
       return { error: err.message }
@@ -61,12 +61,12 @@
   const samples = computed(() => {
     const font = built.value.font
     if (!font) return []
-    const drawn = charactersOf(font).filter(char => char !== CREEPER && !isBlank(glyphOf(font, char)))
+    const drawn = plainCharacters(font).filter(char => !isBlank(glyphOf(font, char)))
     const wanted = font.letterCase === "both" ? [["A", "B", "C"], ["a", "b", "c"]] : [["a", "b", "c"]]
     const found = wanted.filter(line => line.every(char => drawn.includes(char)))
     return found.length ? found : [drawn.slice(0, 3)].filter(line => line.length)
   })
-  const count = computed(() => built.value.font ? `${charactersOf(built.value.font).length} characters.` : "")
+  const count = computed(() => built.value.font ? `${plainCharacters(built.value.font).length} characters.` : "")
   const chosenLower = computed(() => Array.from(chosen.value.toLowerCase()))
   const hasRequired = computed(() => characterSet.value === "default" || DEFAULT_CHOSEN.every(char => chosenLower.value.includes(char)))
 

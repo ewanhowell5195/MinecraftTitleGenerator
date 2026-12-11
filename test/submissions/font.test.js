@@ -203,6 +203,17 @@ describe("checking a font", () => {
     assert.ok(built.cells.find(cell => cell.char === "a").stretch.length > 0)
   })
 
+  test("a copy of a font with alternates submits them again", () => {
+    const entry = published.find(item => item.id === "minecraft-ten")
+    const { png, cells } = readMask(entry)
+    const zero = parseMask(png.data, png.width, png.height, cells.map(cell => cell.char).join(""), 0)
+    const font = fontFromPublished({ ...entry, name: entry.id }, zero.list, zero.capHeight, zero.layers)
+    const built = ownFont(submittedFont(jsonOf(font, "alternates-copy")).font)
+    assert.deepEqual(built.entry.alternates.map(alternate => alternate.name), entry.alternates.map(alternate => alternate.name))
+    assert.ok(!Array.from(built.entry.order ?? "").some(isAlternateKey))
+    assert.deepEqual(built.cells.filter(cell => isAlternateKey(cell.char)).length, entry.alternates.filter(alternate => !alternate.glyph).length)
+  })
+
   test("the editor's blank strip is as wide as the A and as tall as the font's strips", () => {
     for (const id of ["minecraft-ten", "minecraft-gui", "minecraft-wiki"]) {
       const entry = published.find(item => item.id === id)

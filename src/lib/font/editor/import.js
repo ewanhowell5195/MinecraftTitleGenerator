@@ -3,7 +3,9 @@ import { kerningPairs } from "../kerning.js"
 import { parseMask, scanMask } from "../sheetParse.js"
 import { titleCase } from "#lib/core/names.js"
 import { mostCommon } from "#lib/core/maths.js"
-import { CREEPER, DEFAULT_ORDER } from "../order.js"
+import { DEFAULT_ORDER } from "../order.js"
+import { alternateOrder } from "../alternates.js"
+import { loadedAlternates } from "./alternates.js"
 import { ALWAYS_REQUIRED, REQUIRED_CHARACTERS, SPACE_CHAR, characterName, extrasOf, isOptional } from "./characters.js"
 import { DEFAULT_BORDER, createFont } from "./defaults.js"
 import { depthCode } from "./depths.js"
@@ -46,11 +48,12 @@ function glyphFromCell(cell, height, width, density, codes) {
   return { width: cellWidth === width ? null : cellWidth, above, below, stretch: fontRows(cell.stretch ?? [], density), rows: rowsOf(cellWidth, above + height + below, ink) }
 }
 
-function cellsFromSheet({ data, width, height }, order, density) {
-  const count = scanMask(data, width, height).rows.reduce((total, row) => total + row.cells.length, 0)
+function cellsFromSheet({ data, width, height }, entry, density) {
+  const keys = Array.from(alternateOrder(entry))
+  const count = scanMask(data, width, height).rows.reduce((total, row) => total + row.cells.length, 0) - keys.length
   const defaults = Array.from(DEFAULT_ORDER)
-  const listed = order ? Array.from(order) : count > defaults.length ? defaults.concat(SPACE_CHAR) : count < defaults.length ? REQUIRED_CHARACTERS : defaults
-  const { list, capHeight, layers } = parseMask(data, width, height, listed.slice(0, count).join(""), 0)
+  const listed = entry.order ? Array.from(entry.order) : count > defaults.length ? defaults.concat(SPACE_CHAR) : count < defaults.length ? REQUIRED_CHARACTERS : defaults
+  const { list, capHeight, layers } = parseMask(data, width, height, listed.slice(0, count).concat(keys).join(""), 0)
   return { list, layers, height: exactDivide(capHeight, density, "the cap height") }
 }
 
@@ -64,11 +67,12 @@ function depthCodes(font, layers) {
   return { font: next, codes }
 }
 
-function applyCells(source, list, height, density, layers = null) {
+function applyCells(source, list, height, density, layers = null, entry = {}) {
   const { font, codes } = depthCodes(source, layers)
   const width = usualWidth(list.map(cell => cell.advance / density), font.width)
   const glyphs = Object.fromEntries(list.map(cell => [cell.char, glyphFromCell(cell, height, width, density, codes)]))
-  return { ...font, height, width, density, glyphs, creeper: CREEPER in glyphs, extras: extrasOf(list.map(cell => cell.char)), defineSpace: !!glyphs[SPACE_CHAR] && !isBlank(glyphs[SPACE_CHAR]) || font.defineSpace }
+  const { alternates, kerning } = loadedAlternates({ ...entry, multicase: font.letterCase === "both" }, glyphs, font.letterCase)
+  return { ...font, height, width, density, glyphs, alternates, kerning: { ...font.kerning, ...kerning }, extras: extrasOf(list.map(cell => cell.char)), defineSpace: !!glyphs[SPACE_CHAR] && !isBlank(glyphs[SPACE_CHAR]) || font.defineSpace }
 }
 
 function metaFrom(font, entry) {
@@ -122,11 +126,12 @@ export function fontFromFiles({ sheet = null, json = null }) {
   if (editor.requireCharacters === false) font = { ...font, requireCharacters: false, omitted: Array.from(editor.omitted ?? "").filter(char => !isOptional(char) && !ALWAYS_REQUIRED.includes(char)) }
   if (json?.order) {
     const listed = Array.from(json.order)
-    font = { ...font, creeper: listed.includes(CREEPER), defineSpace: listed.includes(SPACE_CHAR), extras: extrasOf(listed) }
+    font = { ...font, defineSpace: listed.includes(SPACE_CHAR), extras: extrasOf(listed) }
   }
+  if (json) font = { ...font, alternates: loadedAlternates({ ...json, multicase: font.letterCase === "both" }, null, font.letterCase).alternates }
   if (!sheet) return font
-  const { list, layers, height: sheetHeight } = cellsFromSheet(sheet, json?.order ?? null, density)
-  font = applyCells(font, list, sheetHeight, density, layers)
+  const { list, layers, height: sheetHeight } = cellsFromSheet(sheet, json ?? {}, density)
+  font = applyCells(font, list, sheetHeight, density, layers, json ?? {})
   if (editor.width) font = resizeDefaultWidth(font, editor.width)
   if (editor.canvas) font = withCanvases(font, editor.canvas)
   return editor.grid ? font : { ...font, grid: detectGrid(font.glyphs) }
@@ -136,7 +141,7 @@ export function fontFromPublished(entry, cells, capHeight, layers = null) {
   const { width, grid, density = 1 } = entry.editor ?? {}
   const height = exactDivide(capHeight, density, "the cap height")
   const copy = metaFrom({ ...createFont({ height, letterCase: entry.multicase ? "both" : "upper" }), name: `${entry.name} Copy` }, entry)
-  let font = applyCells({ ...copy, authors: [], description: "", preview: "", basedOn: entry.id, flat: !!entry.flat, overlay: false, strips: entry.strips ?? [] }, cells, height, density, layers)
+  let font = applyCells({ ...copy, authors: [], description: "", preview: "", basedOn: entry.id, flat: !!entry.flat, overlay: false, strips: entry.strips ?? [] }, cells, height, density, layers, entry)
   if (width) font = resizeDefaultWidth(font, width)
   return { ...font, grid: grid ?? detectGrid(font.glyphs) }
 }

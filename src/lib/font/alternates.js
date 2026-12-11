@@ -4,9 +4,9 @@ import { kerningPairs } from "./kerning.js"
 const FIRST_KEY = 0xF0000
 const LAST_KEY = 0xFFFFD
 
-const CREEPER_NAME = "Creeper A"
+export const CREEPER_NAME = "Creeper A"
 
-function alternateKey(index) {
+export function alternateKey(index) {
   return String.fromCodePoint(FIRST_KEY + index)
 }
 
@@ -20,13 +20,13 @@ function alternateList(data) {
   return Array.from(data.order ?? DEFAULT_ORDER).includes(CREEPER) ? [{ name: CREEPER_NAME, char: "A", glyph: CREEPER, default: ["top"] }] : []
 }
 
-function keyed(data) {
+export function alternateEntries(data) {
   let next = 0
   return alternateList(data).map(alternate => ({ ...alternate, key: alternate.glyph ?? alternateKey(next++) }))
 }
 
 export function alternateOrder(data) {
-  return keyed(data).filter(alternate => !alternate.glyph).map(alternate => alternate.key).join("")
+  return alternateEntries(data).filter(alternate => !alternate.glyph).map(alternate => alternate.key).join("")
 }
 
 function alternateKerning(kerning, alternates) {
@@ -48,7 +48,7 @@ function alternateKerning(kerning, alternates) {
 }
 
 export function fontAlternates(data, glyphs, kerning = {}) {
-  const found = keyed(data).filter(alternate => glyphs[alternate.key]).map(alternate => ({
+  const found = alternateEntries(data).filter(alternate => glyphs[alternate.key] && glyphs[alternate.key].width !== 0).map(alternate => ({
     name: alternate.name,
     char: data.multicase ? alternate.char : alternate.char.toLowerCase(),
     key: alternate.key,

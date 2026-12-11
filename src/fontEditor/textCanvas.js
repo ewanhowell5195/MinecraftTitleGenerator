@@ -4,25 +4,31 @@ import { layerShade } from "../lib/font/flatSheet.js"
 import { lineLayout } from "../lib/geometry/layout.js"
 import { parsedSheet } from "../lib/font/editor/sheet.js"
 import { fontAlternates } from "../lib/font/alternates.js"
+import { alternatesOf } from "../lib/font/editor/alternates.js"
 
 const METRICS = ["spaceWidth", "terminatorSpace", "terminatorSpaceWidth", "forcedTerminators", "border", "characterSpacing"]
 let unkerned = null
 
+function editorAlternates(font, glyphs, kerning = {}) {
+  return fontAlternates({ multicase: font.letterCase === "both", alternates: alternatesOf(font).map(alternate => ({ name: alternate.name, char: alternate.char, glyph: alternate.key, default: alternate.default })) }, glyphs, kerning)
+}
+
 export function unkernedFont(font) {
   const { glyphs, capHeight, layers } = parsedSheet(font)
   const multicase = font.letterCase === "both"
-  if (unkerned?.glyphs !== glyphs || METRICS.some(key => unkerned[key] !== font[key])) unkerned = { glyphs, capHeight, layers, multicase, alternates: fontAlternates({ multicase }, glyphs).alternates, ...Object.fromEntries(METRICS.map(key => [key, font[key]])) }
+  if (unkerned?.glyphs !== glyphs || unkerned.listed !== font.alternates || METRICS.some(key => unkerned[key] !== font[key])) unkerned = { glyphs, capHeight, layers, multicase, listed: font.alternates, alternates: editorAlternates(font, glyphs).alternates, ...Object.fromEntries(METRICS.map(key => [key, font[key]])) }
   return unkerned
 }
 
 export function previewFont(font) {
-  return { ...unkernedFont(font), kerning: font.kerning }
+  const parsed = unkernedFont(font)
+  return { ...parsed, kerning: editorAlternates(font, parsed.glyphs, font.kerning).kerning }
 }
 
-export function drawText(canvas, parsed, text, { maxWidth, maxHeight, maxScale = 8, terminators = false, raw = false, stretch = 1 }) {
+export function drawText(canvas, parsed, text, { maxWidth, maxHeight, maxScale = 8, terminators = false, raw = false, stretch = 1, alternates = {} }) {
   const grow = Math.round((stretch - 1) * parsed.capHeight)
   const marked = hasMarks(parsed)
-  const placed = lineLayout(parsed, [{ text, space: false, alternates: {}, type: "top" }], { spacing: parsed.characterSpacing, terminators, raw }).map(item => grow && item.glyph.mask ? { ...item, glyph: stretched(item.glyph, item.glyph.char, [], grow, marked) } : item)
+  const placed = lineLayout(parsed, [{ text, space: false, alternates, type: "top" }], { spacing: parsed.characterSpacing, terminators, raw }).map(item => grow && item.glyph.mask ? { ...item, glyph: stretched(item.glyph, item.glyph.char, [], grow, marked) } : item)
   const ctx = canvas.getContext("2d")
   const border = parsed.border
   if (!placed.length) {

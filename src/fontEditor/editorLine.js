@@ -64,8 +64,8 @@ export function useServedFont(slot, source) {
   return { entry: computed(() => entry.value), settled: show }
 }
 
-export function editorLine(entry, text, { terminators = false, stretch = 1, texture = null, variant = null, layer = null, layers = 1 } = {}) {
-  const line = { text, font: entry.id, terminators, depth: defaultDepth(entry), border: defaultBorder("top", entry), spacing: defaultSpacing("top", entry), ...fontFaces("top", entry) }
+export function editorLine(entry, text, { terminators = false, stretch = 1, alternates = {}, texture = null, variant = null, layer = null, layers = 1 } = {}) {
+  const line = { text, font: entry.id, terminators, alternates, depth: defaultDepth(entry), border: defaultBorder("top", entry), spacing: defaultSpacing("top", entry), ...fontFaces("top", entry) }
   if (stretch !== 1) Object.assign(line, { scaleY: stretch, scaleMarked: true })
   const own = { ...(texture && { texture }), ...(variant && { textureVariant: variant }) }
   if (!layer) Object.assign(line, own)

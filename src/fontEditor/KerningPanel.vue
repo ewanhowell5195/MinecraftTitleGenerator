@@ -8,8 +8,8 @@
   import Slider from "../components/Slider.vue"
   import Tile from "../components/Tile.vue"
   import TileGrid from "../components/TileGrid.vue"
-  import { characterLabel } from "../lib/font/editor/characters.js"
-  import { CREEPER } from "../lib/font/order.js"
+  import { keyLabel } from "../lib/font/editor/characters.js"
+  import { alternateOf } from "../lib/font/editor/alternates.js"
   import PairView from "./PairView.vue"
   import { unkernedFont } from "./textCanvas.js"
   import { usePaged } from "../components/composables/paged.js"
@@ -56,7 +56,12 @@
   const { shown: shownSuggestions, more: moreSuggestions, end: suggestionsEnd } = usePaged(suggestions, 90, () => [search.value, filter.value])
 
   function pairLabel(pair) {
-    return Array.from(pair, char => char === CREEPER ? "A" : characterLabel(char, font.value.letterCase)).join("")
+    return Array.from(pair, char => keyLabel(font.value, char)).join("")
+  }
+
+  function alternateNames(pair) {
+    const names = Array.from(pair, char => alternateOf(font.value, char)?.name).filter(Boolean)
+    return names.length ? Array.from(new Set(names)).join(" and ") : null
   }
 
   function setKerning(changes, key = null) {
@@ -119,7 +124,7 @@
             <div class="picture"><PairView :parsed="parsed" :pair="pair" :amount="amount" :width="200" :height="88" :max-scale="6" /></div>
             <div class="tools">
               <div class="head">
-                <span class="pair-name">{{ pairLabel(pair) }}</span>
+                <span class="pair-name" v-tooltip="alternateNames(pair)">{{ pairLabel(pair) }}</span>
                 <div class="spacer"></div>
                 <Button ghost v-if="suggestedAmounts.has(pair) && suggestedAmounts.get(pair) !== amount" v-tooltip="`Reset to the suggested ${suggestedAmounts.get(pair)}`" :aria-label="`Reset ${pairLabel(pair)} to the suggested ${suggestedAmounts.get(pair)}`" @click="setAmount(pair, suggestedAmounts.get(pair), top)"><template #icon><Icon name="reset" :size="16" /></template></Button>
                 <Button ghost v-tooltip="`Remove ${pairLabel(pair)}`" :aria-label="`Remove ${pairLabel(pair)}`" @click="remove(pair)"><template #icon><Icon name="close" :size="16" /></template></Button>
@@ -142,7 +147,7 @@
         </div>
         <p v-if="!suggestions.length" class="hint">No suggestions here.</p>
         <TileGrid v-else class="list" :min="140">
-          <Tile v-for="{ pair, amount } of shownSuggestions" :key="pair" :label="pairLabel(pair)" :tooltip="`Add, ${amount} closer`" @pick="setKerning({ [pair]: amount })">
+          <Tile v-for="{ pair, amount } of shownSuggestions" :key="pair" :label="pairLabel(pair)" :tooltip="`${alternateNames(pair) ? `${alternateNames(pair)}. ` : ''}Add, ${amount} closer`" @pick="setKerning({ [pair]: amount })">
             <template #picture><span class="pair-picture"><PairView :parsed="parsed" :pair="pair" :amount="amount" /></span></template>
           </Tile>
           <div v-if="moreSuggestions" ref="suggestionsEnd" class="end"></div>

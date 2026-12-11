@@ -1,10 +1,12 @@
 <script setup>
-  import { computed, shallowRef, watch } from "vue"
+  import { computed, ref, shallowRef, watch } from "vue"
   import Button from "../components/Button.vue"
+  import Checkbox from "../components/Checkbox.vue"
   import Field from "../components/Field.vue"
   import Icon from "../components/Icon.vue"
   import NumberInput from "../components/NumberInput.vue"
-  import { characterName } from "../lib/font/editor/characters.js"
+  import { keyName } from "../lib/font/editor/characters.js"
+  import { LINE_TYPES, alternateOf, alternateProblem, changeAlternate } from "../lib/font/editor/alternates.js"
   import { inkCount, setGlyph, widthOf } from "../lib/font/editor/glyph.js"
   import { changeGlyph } from "../lib/font/editor/glyphEditing.js"
   import { autoStretch } from "../lib/font/editor/sheet.js"
@@ -17,6 +19,23 @@
   const overridden = computed(() => glyph.value.width !== null && glyph.value.width !== font.value.width)
   const fromTemplate = shallowRef(null)
   const imported = computed(() => font.value.imported?.[selected.value] ?? fromTemplate.value)
+  const alternate = computed(() => alternateOf(font.value, selected.value))
+  const name = ref("")
+  const nameError = computed(() => alternate.value && alternateProblem(font.value, { name: name.value, char: alternate.value.char }, alternate.value.key))
+
+  watch(() => alternate.value?.name, current => {
+    if (current !== undefined && current !== name.value.trim()) name.value = current
+  }, { immediate: true })
+
+  function setName(event) {
+    name.value = event.target.value
+    if (!nameError.value) update(changeAlternate(font.value, alternate.value.key, { name: name.value }), `${alternate.value.key}.name`)
+  }
+
+  function setLine(id, on) {
+    const lines = LINE_TYPES.map(type => type.id).filter(type => type === id ? on : alternate.value.default.includes(type))
+    update(changeAlternate(font.value, alternate.value.key, { default: lines }))
+  }
 
   let asking = 0
 
@@ -56,7 +75,13 @@
 
 <template>
   <div class="flow">
-    <h3>{{ characterName(selected, font.letterCase) }}</h3>
+    <h3>{{ keyName(font, selected) }}</h3>
+    <Field v-if="alternate" label="Name" :error="nameError || ''">
+      <input type="text" maxlength="40" :value="name" aria-label="Alternate name" @input="setName" @change="name = alternate.name">
+    </Field>
+    <Field v-if="alternate" group label="On by default for" hint="Each line can still turn it on or off">
+      <Checkbox v-for="type of LINE_TYPES" :key="type.id" :label="type.label" :model-value="alternate.default.includes(type.id)" @update:model-value="setLine(type.id, $event)" />
+    </Field>
     <Field group label="Width">
       <div class="input-row">
         <NumberInput min="1" :value="squaresOf(font, width)" aria-label="Character width" @input="setNumber('width', $event, 1)" @change="setNumber('width', $event, 1)" />
