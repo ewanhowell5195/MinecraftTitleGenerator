@@ -2,7 +2,6 @@ import { execFile } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { PNG } from "pngjs"
-import { splitCells } from "../src/lib/font/catalog.js"
 import { fontScene, fontThumbnails } from "../src/lib/font/fontThumbnails.js"
 import { defaultDepth } from "../src/lib/settings/defaults.js"
 import { cli, inParallel, readPng, writePng } from "./common.js"
@@ -21,13 +20,9 @@ function premultiply(image) {
   return png
 }
 
-function loadGlyphs(entry, list, root) {
-  if (entry.inherits) {
-    const parent = loadGlyphs(list.find(item => item.id === entry.variant), list, root)
-    return { ...parent, glyphs: { ...parent.glyphs, ...parent.alternates[entry.id] } }
-  }
-  const { folder, cells, capHeight, layers } = readMask(entry, list, root)
-  return { ...splitCells(entry, list, cells), cells, capHeight, folder, depth: defaultDepth(entry), layers, bands: layers?.length ?? 1 }
+function loadGlyphs(entry, root) {
+  const { folder, cells, capHeight, layers } = readMask(entry, root)
+  return { glyphs: Object.fromEntries(cells.map(cell => [cell.char, cell])), cells, capHeight, folder, depth: defaultDepth(entry), layers, bands: layers?.length ?? 1 }
 }
 
 export function thumbnailList(root = ROOT) {
@@ -43,7 +38,7 @@ export function thumbnailEntry(list, id) {
 
 export async function drawThumbnails(entry, list, root = ROOT) {
   const loaded = new Map()
-  const glyphs = loadGlyphs(entry, list, root)
+  const glyphs = loadGlyphs(entry, root)
   const scene = fontScene(entry, { ...glyphs, kerning: { ...list.find(item => item.id === entry.variant)?.kerning, ...entry.kerning } })
   if (!scene) throw new Error(`${entry.id}: the preview text has no glyphs in this font`)
   function load(kind, id, folder) {
@@ -54,7 +49,7 @@ export async function drawThumbnails(entry, list, root = ROOT) {
   const kept = new Set()
   let changed = 0
 
-  for (const [name, image] of await fontThumbnails(entry, scene, fontTextureList(entry, list, root), load)) {
+  for (const [name, image] of await fontThumbnails(entry, scene, fontTextureList(entry, root), load)) {
     const file = path.join(target, `${name}.png`)
     const output = premultiply(image)
     kept.add(file)

@@ -9,6 +9,7 @@ import { faceLimits } from "./meshFaces.js"
 import { REGION_KINDS, detailOf, regionScales } from "../texture/atlas/scales.js"
 import { clamp, remember, toRad } from "../core/maths.js"
 import { baseChar } from "../font/order.js"
+import { shownChar } from "../font/alternates.js"
 import { defaultDepth } from "../settings/defaults.js"
 import { edgeReach } from "./sizes.js"
 
@@ -422,7 +423,7 @@ export function buildText(font, options) {
     refine: sharpened || options.redraw ? refine : null,
     repaint,
     layers: Array.from(new Set(body.map(face => face.layer ?? 0))).sort((a, b) => a - b),
-    chars: glyphs.map(glyph => glyph.char),
+    chars: glyphs.map(glyph => shownChar(font, glyph.char)),
     parts: () => twist ?? glyphs.map(glyph => partOf(glyph)),
     depth,
     border,

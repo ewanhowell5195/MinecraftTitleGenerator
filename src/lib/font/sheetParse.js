@@ -1,5 +1,6 @@
 import { DEFAULT_ORDER } from "./order.js"
 import { depthShade } from "./sheet.js"
+import { isAlternateKey } from "./alternates.js"
 
 const EMPTY = 0
 const GLYPH = 1
@@ -148,9 +149,12 @@ export function scanMask(data, width, height) {
 }
 
 export function parseMask(data, width, height, order, gap) {
-  const characters = Array.from(order)
+  const all = Array.from(order)
+  const keys = all.filter(isAlternateKey)
+  const characters = all.filter(char => !isAlternateKey(char))
   const { rows, layers, isGlyph, isStretch, layerAt } = scanMask(data, width, height)
-  if (order === DEFAULT_ORDER && rows.reduce((total, row) => total + row.cells.length, 0) === characters.length + 1) characters.push(" ")
+  if (characters.join("") === DEFAULT_ORDER && rows.reduce((total, row) => total + row.cells.length, 0) === all.length + 1) characters.push(" ")
+  characters.push(...keys)
   const layered = layers.length > 1
   const list = []
   const capHeights = []

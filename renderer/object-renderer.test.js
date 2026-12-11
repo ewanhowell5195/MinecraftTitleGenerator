@@ -18,7 +18,7 @@ const loadImage = platform.loadImage
 after(() => (platform.loadImage = loadImage))
 
 async function warmed(id) {
-  const loaded = await loadFont(fonts.find(entry => entry.id === id), fonts)
+  const loaded = await loadFont(fonts.find(entry => entry.id === id))
   await Promise.all([sheetFor(loaded), fontTextures(loaded.sheetFolder, loaded.strips)])
   return loaded
 }

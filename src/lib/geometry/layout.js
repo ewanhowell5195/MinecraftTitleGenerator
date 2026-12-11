@@ -1,4 +1,5 @@
 import { CREEPER, OPENING_QUOTE, TERMINATOR_CLOSE, TERMINATOR_OPEN, baseChar } from "../font/order.js"
+import { alternateOn } from "../font/alternates.js"
 
 export const SPACE = 8
 
@@ -68,16 +69,16 @@ export function layout(font, text, options) {
   return lineLayout(font, [{ text, space: false }], options)
 }
 
-function creeperText(font, item) {
-  if (item.creeper === undefined) return item.text
-  if (font.multicase) return item.creeper && font.glyphs[CREEPER] ? item.text.replace(/A/g, CREEPER) : item.text
-  return item.creeper && font.glyphs[CREEPER] ? item.text.replace(/a/gi, "A") : item.text.replace(/A/g, "a")
+function alternated(font, item, text) {
+  const keys = new Map((font.alternates ?? []).filter(alternate => alternateOn(alternate, item.alternates, item.type)).map(alternate => [alternate.char, alternate.key]))
+  return keys.size ? Array.from(text, char => keys.get(char) ?? char).join("") : text
 }
 
 function wordText(font, item, raw) {
   if (raw) return item.text
-  const text = creeperText(font, item)
-  return normalise(font.glyphs[" "] ? text : text.trim(), font.multicase)
+  const text = font.glyphs[" "] ? item.text : item.text.trim()
+  if (item.alternates === undefined) return normalise(text, font.multicase)
+  return alternated(font, item, normalise(font.multicase ? text : text.toLowerCase(), true))
 }
 
 export function fontSpace(font) {

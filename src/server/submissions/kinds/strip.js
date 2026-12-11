@@ -1,4 +1,4 @@
-import { flattenFonts, fontFolder, fullName, sheetOwner } from "#lib/font/catalog.js"
+import { flattenFonts, fontFolder, fullName } from "#lib/font/catalog.js"
 import { jsonText } from "#lib/core/jsonText.js"
 import { titleCase } from "#lib/core/names.js"
 import { mergeStrips, stripFolder, stripUse, withDefaultStrips } from "#lib/font/strips.js"
@@ -8,7 +8,7 @@ import { assetId, ownBorder } from "#lib/submissions/submissions.js"
 import { texturesPath, usedIds } from "./fontAsset.js"
 
 const FONTS = "public/fonts/fonts.json"
-const LEADING = new Set(["id", "name", "authors", "description", "basedOn", "inherits"])
+const LEADING = new Set(["id", "name", "authors", "description", "basedOn"])
 
 function setPath(id) {
   return `public/${stripFolder(id)}/textures.json`
@@ -22,7 +22,7 @@ async function readJson(read, path) {
 
 function ownerOf(fonts, id) {
   const font = fonts.find(entry => entry.id === id)
-  if (!font || sheetOwner(font, fonts) !== font) throw new Error(`${id} isn't a published font that owns its textures`)
+  if (!font) throw new Error(`${id} isn't a published font`)
   return font
 }
 

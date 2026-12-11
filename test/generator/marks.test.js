@@ -255,7 +255,7 @@ describe("check mode", () => {
 
   test("never changes a published sheet", () => {
     const list = publishedFonts()
-    const { png, cells, capHeight } = readMask(list.find(font => font.id === "minecraft-ten"), list)
+    const { png, cells, capHeight } = readMask(list.find(font => font.id === "minecraft-ten"))
     const before = pixelHash(png)
     const { differences, stroke, block } = markSheet(png, cells, capHeight, { check: true })
     assert.equal(pixelHash(png), before)

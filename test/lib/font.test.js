@@ -1,6 +1,7 @@
 import { describe, test } from "node:test"
 import assert from "node:assert/strict"
-import { flattenFonts, fullOrder, sheetFolder, splitCells } from "#lib/font/catalog.js"
+import { flattenFonts, fontFolder, fullOrder } from "#lib/font/catalog.js"
+import { alternateOn, fontAlternates, isAlternateKey } from "#lib/font/alternates.js"
 import { hasMarks } from "#lib/font/stretchMarks.js"
 import { parseMask, scanMask, shadeLevels, solidMask } from "#lib/font/sheetParse.js"
 import { depthShade, drawSheet, sheetLayout } from "#lib/font/sheet.js"
@@ -299,84 +300,89 @@ describe("sheetLayout", () => {
   })
 })
 
-describe("splitCells", () => {
-  const base = { id: "base", order: "ab" }
-  const alt = { id: "alt", variant: "base", inherits: true, order: "a" }
-  const more = { id: "more", variant: "base", inherits: true, order: "bc" }
-  const list = [base, alt, more, { id: "own", variant: "base", order: "z" }, { id: "other", variant: "elsewhere", inherits: true, order: "q" }]
-  const cells = ["a", "b", "a", "b", "c"].map((char, index) => ({ char, index }))
-
-  test("keeps the base order's cells as the glyphs", () => {
-    const { glyphs } = splitCells(base, list, cells)
-    assert.equal(glyphs.a, cells[0])
-    assert.equal(glyphs.b, cells[1])
-    assert.equal(glyphs.c, undefined)
+describe("fullOrder", () => {
+  test("adds a cell after the order for each alternate without a glyph of its own", () => {
+    const order = fullOrder({ id: "base", order: "ab", alternates: [{ name: "Creeper", char: "a", glyph: "b" }, { name: "One", char: "a" }, { name: "Two", char: "b" }] })
+    const chars = Array.from(order)
+    assert.equal(chars.length, 4)
+    assert.deepEqual(chars.slice(0, 2), ["a", "b"])
+    assert.ok(chars.slice(2).every(isAlternateKey))
+    assert.notEqual(chars[2], chars[3])
   })
 
-  test("hands each inheriting variant its own run of cells", () => {
-    const { alternates } = splitCells(base, list, cells)
-    assert.deepEqual(Object.keys(alternates), ["alt", "more"])
-    assert.equal(alternates.alt.a, cells[2])
-    assert.equal(alternates.more.b, cells[3])
-    assert.equal(alternates.more.c, cells[4])
+  test("starts from the default order", () => {
+    assert.equal(fullOrder({ id: "base" }), DEFAULT_ORDER)
+  })
+})
+
+describe("fontAlternates", () => {
+  const glyphs = { a: {}, b: {}, "\u{1F633}": {} }
+
+  test("gives a font with the creeper in its order the Creeper A, on for top lines", () => {
+    assert.deepEqual(fontAlternates({ id: "plain" }, glyphs).alternates, [{ name: "Creeper A", char: "a", key: "\u{1F633}", default: ["top"] }])
   })
 
-  test("uses the default order when the font has none", () => {
-    const characters = Array.from(DEFAULT_ORDER)
-    const extra = { char: "a", index: characters.length }
-    const entry = { id: "plain" }
-    const { glyphs, alternates } = splitCells(entry, [entry, { id: "alt", variant: "plain", inherits: true, order: "a" }], characters.map(char => ({ char })).concat(extra))
-    assert.equal(Object.keys(glyphs).length, characters.length)
-    assert.equal(alternates.alt.a, extra)
+  test("keeps the creeper on capital A in a font with both cases", () => {
+    assert.equal(fontAlternates({ id: "both", multicase: true }, glyphs).alternates[0].char, "A")
   })
 
-  test("keeps a space drawn after the default order", () => {
-    const characters = Array.from(DEFAULT_ORDER)
-    const space = { char: " " }
-    const entry = { id: "plain" }
-    const { glyphs } = splitCells(entry, [entry], characters.map(char => ({ char })).concat(space))
-    assert.equal(glyphs[" "], space)
+  test("gives a font without the creeper in its order none", () => {
+    assert.deepEqual(fontAlternates({ id: "bare", order: "ab" }, glyphs).alternates, [])
   })
 
-  test("counts an astral character in an order as one cell", () => {
-    const entry = { id: "e", order: "\u{1F633}b" }
-    const { glyphs, alternates } = splitCells(entry, [entry, { id: "alt", variant: "e", inherits: true, order: "c" }], [{ char: "\u{1F633}" }, { char: "b" }, { char: "c" }])
-    assert.equal(glyphs["\u{1F633}"].char, "\u{1F633}")
-    assert.equal(glyphs.b.char, "b")
-    assert.equal(alternates.alt.c.char, "c")
+  test("leaves out an alternate whose cell isn't there", () => {
+    assert.deepEqual(fontAlternates({ id: "gone", order: "ab", alternates: [{ name: "Missing", char: "a", glyph: "z" }] }, glyphs).alternates, [])
+  })
+
+  test("copies the replaced character's kerning to an alternate after the order", () => {
+    const entry = { id: "base", order: "ab", alternates: [{ name: "Alt A", char: "a" }] }
+    const key = Array.from(fullOrder(entry))[2]
+    const { alternates, kerning } = fontAlternates(entry, { a: {}, b: {}, [key]: {} }, { ab: 2, ba: 3 })
+    assert.equal(alternates[0].key, key)
+    assert.deepEqual(kerning, { ab: 2, ba: 3, [key + "b"]: 2, ["b" + key]: 3 })
+  })
+
+  test("uses an alternate's own kerning only for that alternate", () => {
+    const entry = { id: "base", order: "ab", alternates: [{ name: "Alt A", char: "a", kerning: { 8: ["ab"] } }] }
+    const key = Array.from(fullOrder(entry))[2]
+    const { kerning } = fontAlternates(entry, { a: {}, b: {}, [key]: {} }, { ab: 2 })
+    assert.equal(kerning.ab, 2)
+    assert.equal(kerning[key + "b"], 8)
   })
 
   test("keeps each alternate's own metrics after parsing", () => {
     const rows = ["RRRRRRRR", "B##R.R.R", "R##R#R.R", "G##R#R#R", "RRRRRRRR"]
-    const entry = { id: "base", order: "ab" }
-    const all = [entry, { id: "alt", variant: "base", inherits: true, order: "a" }]
-    const { list: parsed } = parse(rows, fullOrder(entry, all))
-    const { glyphs, alternates } = splitCells(entry, all, parsed)
+    const entry = { id: "base", order: "ab", alternates: [{ name: "Alt A", char: "a" }] }
+    const { glyphs } = parse(rows, fullOrder(entry))
+    const { alternates } = fontAlternates(entry, glyphs)
+    const alternate = glyphs[alternates[0].key]
     assert.equal(glyphs.a.width, 2)
     assert.equal(glyphs.a.top, 3)
     assert.equal(glyphs.b.top, 2)
-    assert.equal(alternates.alt.a.width, 1)
-    assert.equal(alternates.alt.a.top, 1)
-    assert.equal(alternates.alt.a.column, 2)
+    assert.equal(alternate.width, 1)
+    assert.equal(alternate.top, 1)
+    assert.equal(alternate.column, 2)
   })
 })
 
-describe("fullOrder", () => {
-  test("appends only the variants that inherit from this font", () => {
-    const base = { id: "base", order: "ab" }
-    assert.equal(fullOrder(base, [base, { id: "x", variant: "base", inherits: true, order: "c" }, { id: "own", variant: "base", order: "d" }, { id: "y", variant: "base", inherits: true, order: "e" }, { id: "z", variant: "other", inherits: true, order: "f" }]), "abce")
+describe("alternateOn", () => {
+  const creeper = { name: "Creeper A", default: ["top"] }
+
+  test("follows the alternate's default for the line type", () => {
+    assert.equal(alternateOn(creeper, {}, "top"), true)
+    assert.equal(alternateOn(creeper, {}, "bottom"), false)
   })
 
-  test("starts from the default order", () => {
-    const base = { id: "base" }
-    assert.equal(fullOrder(base, [base, { id: "x", variant: "base", inherits: true, order: "c" }]), `${DEFAULT_ORDER}c`)
+  test("uses the line's own choice over the default", () => {
+    assert.equal(alternateOn(creeper, { "Creeper A": false }, "top"), false)
+    assert.equal(alternateOn(creeper, { "Creeper A": true }, "small"), true)
   })
 })
 
 describe("flattenFonts", () => {
   test("lists each font before its variants and tags them with the parent", () => {
-    const flat = flattenFonts([{ id: "a", height: 1, variants: [{ id: "b", inherits: true }, { id: "c" }] }, { id: "d" }])
-    assert.deepEqual(flat, [{ id: "a", height: 1 }, { id: "b", inherits: true, variant: "a" }, { id: "c", variant: "a" }, { id: "d" }])
+    const flat = flattenFonts([{ id: "a", height: 1, variants: [{ id: "b" }, { id: "c" }] }, { id: "d" }])
+    assert.deepEqual(flat, [{ id: "a", height: 1 }, { id: "b", variant: "a" }, { id: "c", variant: "a" }, { id: "d" }])
   })
 
   test("leaves the input alone", () => {
@@ -386,25 +392,12 @@ describe("flattenFonts", () => {
   })
 })
 
-describe("sheetFolder", () => {
-  const parent = { id: "parent" }
-  const own = { id: "own", variant: "parent" }
-  const partial = { id: "partial", variant: "parent", inherits: true }
-  const list = [parent, own, partial]
-
+describe("fontFolder", () => {
   test("is the font's own folder for a top level font", () => {
-    assert.equal(sheetFolder(parent, list), "fonts/parent")
+    assert.equal(fontFolder({ id: "parent" }), "fonts/parent")
   })
 
-  test("nests a standalone variant under its parent", () => {
-    assert.equal(sheetFolder(own, list), "fonts/parent/variants/own")
-  })
-
-  test("uses the parent's folder for an inheriting variant", () => {
-    assert.equal(sheetFolder(partial, list), "fonts/parent")
-  })
-
-  test("falls back to the variant's folder when the parent is missing", () => {
-    assert.equal(sheetFolder(partial, [partial]), "fonts/parent/variants/partial")
+  test("nests a variant under its parent", () => {
+    assert.equal(fontFolder({ id: "own", variant: "parent" }), "fonts/parent/variants/own")
   })
 })

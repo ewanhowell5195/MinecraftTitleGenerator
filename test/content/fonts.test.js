@@ -6,7 +6,8 @@ import { readJson, readPng } from "../../generator/common.js"
 import { fontTextureList } from "../../generator/fonts.js"
 import { thumbnailEntry, thumbnailList } from "../../generator/thumbnails.js"
 import { titleCase } from "#lib/core/names.js"
-import { fullOrder, sheetFolder, splitCells } from "#lib/font/catalog.js"
+import { orderOf } from "#lib/font/catalog.js"
+import { alternateOrder, fontAlternates, isAlternateKey } from "#lib/font/alternates.js"
 import { fontFromPublished } from "#lib/font/editor/import.js"
 import { bandLayouts, independentLayers, layerCell } from "#lib/font/flatSheet.js"
 import { collisionAmount } from "#lib/font/kerning.js"
@@ -30,10 +31,10 @@ describe("published font sheets", () => {
     test(entry.id, async () => {
       const { png, cells, capHeight, layers, folder } = maskOf(entry)
 
-      const order = Array.from(fullOrder(entry, fonts))
+      const order = Array.from(orderOf(entry))
+      const keys = Array.from(alternateOrder(entry))
       const chars = cells.map(cell => cell.char)
-      assert.deepEqual(chars.slice(0, order.length), order)
-      assert.ok(chars.length === order.length || chars.length === order.length + 1 && chars.at(-1) === " ")
+      assert.deepEqual(chars, order.concat(chars.length === order.length + keys.length + 1 ? [" "] : [], keys))
       for (const glyph of cells.filter(cell => cell.width)) {
         assert.equal(glyph.mask.length, glyph.width * glyph.height, glyph.char)
         assert.equal(glyph.top - glyph.bottom, glyph.height, glyph.char)
@@ -53,13 +54,13 @@ describe("published font sheets", () => {
         }
       }
 
-      const { glyphs } = splitCells(entry, fonts, cells)
+      const glyphs = Object.fromEntries(cells.map(cell => [cell.char, cell]))
       const border = defaultBorder("top", entry)
-      for (const [pair, amount] of Object.entries(entry.kerning ?? {})) assert.ok(amount <= collisionAmount(glyphs, pair, border), `${pair} kerned ${amount}, past its collision`)
+      for (const [pair, amount] of Object.entries({ ...entry.kerning, ...fontAlternates(entry, glyphs).kerning })) assert.ok(amount <= collisionAmount(glyphs, pair, border), `${pair} kerned ${amount}, past its collision`)
 
       const zero = parseMask(png.data, png.width, png.height, chars.join(""), 0)
-      const unspaced = splitCells(entry, fonts, zero.list).glyphs
-      const font = fontFromPublished({ ...entry, name: entry.name ?? entry.id }, Object.values(unspaced), zero.capHeight)
+      const unspaced = zero.glyphs
+      const font = fontFromPublished({ ...entry, name: entry.name ?? entry.id }, zero.list.filter(cell => !isAlternateKey(cell.char)), zero.capHeight)
       assert.equal(font.height, zero.capHeight)
       assert.ok(font.basedOn === entry.id)
       const after = sheetOf(font)
@@ -70,7 +71,7 @@ describe("published font sheets", () => {
         else assert.deepEqual(comparable(cell), comparable({ ...before, stretch: before.stretch ?? null }), `the editor changes ${char}`)
       }
 
-      const textures = fontTextureList(entry, fonts)
+      const textures = fontTextureList(entry)
       const count = layers?.length ?? 1
       for (const [id, texture] of Object.entries(textures.textures)) {
         for (const variant of [null].concat(Object.keys(texture.variants ?? {}))) {
@@ -92,13 +93,10 @@ describe("published font sheets", () => {
     })
   }
 
-  test("an inheriting variant gets exactly the characters of its order", () => {
+  test("minecraft ten keeps its version 2 characters after its own", () => {
     const entry = fonts.find(font => font.id === "minecraft-ten")
-    const variant = fonts.find(font => font.id === "minecraft-ten-v2")
-    const { glyphs, alternates } = splitCells(entry, fonts, maskOf(entry).cells)
-    assert.deepEqual(Object.keys(alternates[variant.id]).sort(), Array.from(variant.order).sort())
-    assert.notEqual(alternates[variant.id].e, glyphs.e)
-    assert.equal(sheetFolder(variant, fonts), "fonts/minecraft-ten")
+    const glyphs = Object.fromEntries(maskOf(entry).cells.map(cell => [cell.char, cell]))
+    assert.equal(fontAlternates(entry, glyphs).alternates.filter(alternate => isAlternateKey(alternate.key)).map(alternate => alternate.char).join(""), "cefn34&?-_")
   })
 })
 

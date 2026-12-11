@@ -1,6 +1,6 @@
 import { UPDATE_DEPTH, typeDefaults } from "./defaults.js"
 
-export const FILE_VERSION = 10
+export const FILE_VERSION = 11
 const OLD_WAVE = { level: 45, randomness: 60 }
 const OLD_EDITION_FADE = 75
 
@@ -91,7 +91,23 @@ function storeUpdateDepth(line) {
   return Array.isArray(line.words) ? { ...deepened, words: line.words.map(word => deepen(word, "wordDepth")) } : deepened
 }
 
-const UPGRADES = [[2, restartLineTiles], [3, separateMatchScale], [4, widenBlockSerif], [5, anchorDepthAtFront], [6, turnDoorsInPlace], [7, turnInvertedWaves], [8, matchFullRow], [9, keepEditionFades], [10, storeUpdateDepth]]
+const VERSION_2 = ["C", "E", "F", "N", "3", "4", "&", "?", "-", "_"].map(char => `Version 2 ${char}`)
+
+function chosenAlternates(values, font) {
+  const { creeperFace, ...rest } = values
+  const version2 = font === "minecraft-ten-v2"
+  const creeper = font === "minecraft-ten-simlish" ? false : creeperFace
+  if (creeper === undefined && !version2) return values
+  return { ...rest, alternates: { ...rest.alternates, ...(creeper !== undefined && { "Creeper A": creeper }), ...(version2 && Object.fromEntries(VERSION_2.map(name => [name, true]))) } }
+}
+
+function alternateCharacters(line) {
+  const chosen = chosenAlternates(line, line.font)
+  const upgraded = line.font === "minecraft-ten-v2" ? { ...chosen, font: "minecraft-ten" } : chosen
+  return Array.isArray(line.words) ? { ...upgraded, words: line.words.map(word => "creeperFace" in word ? chosenAlternates(word, line.font) : word) } : upgraded
+}
+
+const UPGRADES = [[2, restartLineTiles], [3, separateMatchScale], [4, widenBlockSerif], [5, anchorDepthAtFront], [6, turnDoorsInPlace], [7, turnInvertedWaves], [8, matchFullRow], [9, keepEditionFades], [10, storeUpdateDepth], [11, alternateCharacters]]
 
 export function upgradeLine(line, version) {
   return UPGRADES.reduce((upgraded, [to, upgrade]) => version < to ? upgrade(upgraded) : upgraded, line)

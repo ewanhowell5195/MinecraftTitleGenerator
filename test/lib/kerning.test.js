@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 import { publishedFonts, readMask } from "../../generator/fonts.js"
-import { splitCells } from "#lib/font/catalog.js"
 import { defaultBorder } from "#lib/settings/defaults.js"
 import { collisionAmount, pairRank, suggestKerning } from "#lib/font/kerning.js"
 
@@ -9,8 +8,8 @@ describe("kerning suggestions", () => {
   const fonts = publishedFonts()
 
   function glyphsOf(entry) {
-    const { cells, capHeight } = readMask(entry, fonts)
-    return { glyphs: splitCells(entry, fonts, cells).glyphs, capHeight, border: defaultBorder("top", entry) }
+    const { cells, capHeight } = readMask(entry)
+    return { glyphs: Object.fromEntries(cells.map(cell => [cell.char, cell])), capHeight, border: defaultBorder("top", entry) }
   }
 
   const ten = glyphsOf(fonts.find(font => font.id === "minecraft-ten"))

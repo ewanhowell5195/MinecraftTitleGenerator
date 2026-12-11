@@ -194,14 +194,6 @@ describe("sending a submission", () => {
     assert.equal(gh.calls.length, 0)
   })
 
-  test("goes to the font that owns the textures when a variant is picked", async () => {
-    const fonts = JSON.parse(fs.readFileSync("public/fonts/fonts.json", "utf8"))
-    const inherited = fonts.flatMap(font => (font.variants ?? []).filter(variant => variant.inherits).map(variant => ({ variant, owner: font })))[0]
-    const flat = PNG.sync.read(fs.readFileSync(`public/fonts/${inherited.owner.id}/textures/flat.png`))
-    const { id } = await send(await signIn(), { font: inherited.variant.id }, pngOf(flat.width, flat.height))
-    assert.equal((await details(id)).target, inherited.owner.id)
-  })
-
   test("is limited per day even when each one is withdrawn", async () => {
     const cookie = await signIn()
     for (let index = 0; index < 10; index++) {

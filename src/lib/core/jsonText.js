@@ -1,4 +1,4 @@
-const FLAT_ITEMS = new Set(["overlays", "lines", "strips"])
+const FLAT_ITEMS = new Set(["overlays", "lines", "strips", "alternates"])
 const FLAT_OBJECTS = new Set(["editor"])
 
 function plain(value) {

@@ -78,7 +78,7 @@ function peopleOf(root) {
   const lists = new Map()
   for (const font of fonts) {
     const file = path.join(folder, fontFolder(font), "textures.json")
-    if (!font.inherits && fs.existsSync(file)) lists.set(font.id, readJson(file))
+    if (fs.existsSync(file)) lists.set(font.id, readJson(file))
   }
   for (const set of fs.readdirSync(path.join(folder, "strips"))) lists.set(`${STRIPS}${set}`, readJson(path.join(folder, "strips", set, "textures.json")))
   const tileables = readJson(path.join(folder, "tileables/tileables.json"))

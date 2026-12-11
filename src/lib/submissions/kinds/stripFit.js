@@ -1,5 +1,5 @@
 import { independentLayers, layerSlices } from "#lib/font/flatSheet.js"
-import { fontFolder, fullOrder, sheetOwner } from "#lib/font/catalog.js"
+import { fontFolder, fullOrder } from "#lib/font/catalog.js"
 import { parseMask } from "#lib/font/sheetParse.js"
 import { titleCase } from "#lib/core/names.js"
 import { defaultBorder, defaultDepth } from "#lib/settings/defaults.js"
@@ -24,16 +24,12 @@ export function setName(id) {
   return titleCase(id)
 }
 
-export function stripOwners(fonts) {
-  return fonts.filter(font => sheetOwner(font, fonts) === font)
-}
-
 export function setUsers(fonts, id) {
-  return stripOwners(fonts).flatMap(font => withDefaultStrips(font.strips).map(stripUse).filter(use => use.id === id).map(use => ({ font, layer: use.layer ? use.layer - 1 : null })))
+  return fonts.flatMap(font => withDefaultStrips(font.strips).map(stripUse).filter(use => use.id === id).map(use => ({ font, layer: use.layer ? use.layer - 1 : null })))
 }
 
 export function setIds(fonts) {
-  return Array.from(new Set(stripOwners(fonts).flatMap(font => withDefaultStrips(font.strips).map(item => stripUse(item).id))))
+  return Array.from(new Set(fonts.flatMap(font => withDefaultStrips(font.strips).map(item => stripUse(item).id))))
 }
 
 export function layerDepth(depth, layers, layer, independent = false) {
@@ -43,7 +39,7 @@ export function layerDepth(depth, layers, layer, independent = false) {
 export function fontMeasure(ctx, font, layer = null) {
   return ctx.memo(`strip-measure:${font.id}:${layer}`, async () => {
     const image = await decodePng(await ctx.bytes(`/${fontFolder(font)}/font.png`))
-    const { list, capHeight, layers } = parseMask(image.data, image.width, image.height, fullOrder(font, ctx.fonts), defaultBorder("top", font))
+    const { list, capHeight, layers } = parseMask(image.data, image.width, image.height, fullOrder(font), defaultBorder("top", font))
     const independent = independentLayers(font)
     const stacked = layer === null && layers?.length > 1 ? stackedStrip({ depth: defaultDepth(font) }, layers, 0, list, independent).total : null
     return { range: stripRange({ cells: list, capHeight, layerDepth: font.layerDepth }, layer), capHeight, depth: layerDepth(defaultDepth(font), layers, layer, independent), stacked }

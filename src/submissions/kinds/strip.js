@@ -34,7 +34,7 @@ export const previewFonts = stripFonts
 async function placedSet(item, font, fonts) {
   const target = stripTarget(item.target)
   if (target.kind === "set") {
-    const use = stripsOf(font, fonts).map(stripUse).find(entry => entry.id === target.id)
+    const use = stripsOf(font).map(stripUse).find(entry => entry.id === target.id)
     return { set: await loadSet(target.id), layer: use?.layer ? use.layer - 1 : null }
   }
   const { depth, baseline, height } = item.details
@@ -66,7 +66,7 @@ function stackedRemap(pixels, entry, loaded, layer) {
 
 async function stripFile(item, file, font, fonts) {
   if (stripTarget(item.target).kind === "font") return { url: file, layer: null, layers: 1 }
-  const [{ set, layer }, loaded, image] = await Promise.all([placedSet(item, font, fonts), loadFont(font, fonts), loadImage(file)])
+  const [{ set, layer }, loaded, image] = await Promise.all([placedSet(item, font, fonts), loadFont(font), loadImage(file)])
   const pixels = { data: pixelsOf(image), width: image.width, height: image.height }
   const rows = set.baseline + set.depth + set.height
   const entry = { ...setEntry(set, item.details.stretch), ...(item.details.anchor && { anchor: item.details.anchor }), snap: (item.details.snap ?? 1) * rows / image.height }

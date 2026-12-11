@@ -39,12 +39,7 @@ Each font has a folder in `public/fonts`, named after its ID.
 | `overlays/` | The overlays |
 | `thumbnails/` | Generated thumbnails |
 | `forced-overlay.png` | Only for fonts with `overlay` set, drawn over every texture that is not one of the font's own |
-| `variants/` | One folder per variant |
-
-There are two kinds of variant folder:
-
-- A variant with `inherits` set keeps its characters in its parent's `font.png`, after the parent's own, and uses the parent's textures. Its folder only holds its thumbnails.
-- Any other variant is a whole font of its own, with every file above.
+| `variants/` | One folder per variant, each a whole font of its own with every file above |
 
 ## fonts.json
 
@@ -58,8 +53,9 @@ There are two kinds of variant folder:
 | `description` | | Shown in the font's info |
 | `basedOn` | | The ID of the font it was made from, credited alongside it |
 | `source`, `licence` | | Links to the original files and their licence, for a font made from someone else's files |
-| `order` | The default characters | The characters in `font.png`, in reading order. For an `inherits` variant, only its own characters |
-| `multicase` | `false` | Keeps capitals and lowercase apart. Without it, text is lowercased and `A` is the Creeper A |
+| `order` | The default characters | The characters in `font.png`, in reading order |
+| `multicase` | `false` | Keeps capitals and lowercase apart. Without it, text is lowercased |
+| `alternates` | The Creeper A, when `order` has `😳` | Other versions of characters that each line can turn on, see below |
 | `kerning` | | Pairs grouped by how many pixels they are pulled together, eg `{ "2": ["ab", "cd"] }` |
 | `spaceWidth` | `8` | The width of a space, when the font has no space character |
 | `characterSpacing` | `0` | Extra spacing between characters |
@@ -76,7 +72,6 @@ There are two kinds of variant folder:
 | `allFaces` | `false` | Shows the inner and side faces. `"fade"` shows them faded |
 | `layerDepth` | Stacked | `"independent"` makes each depth layer its own slab |
 | `preview` | `"abc"`, or `"ABC"` with `multicase` | The text in the thumbnails |
-| `inherits` | `false` | For variants, see above |
 | `editor` | | Settings the font editor uses when opening the font |
 
 ```json
@@ -103,6 +98,25 @@ There are two kinds of variant folder:
 
 In `order`, `😳` is the Creeper A, `😩` is the opening quote, and `┫` and `┣` are the left and right line terminators.
 
+### Alternates
+
+Each alternate is another version of one character. The Alternate characters panel lists the alternates for the characters in a line's text, each with its own toggle.
+
+| Key | Default | Does |
+| --- | --- | --- |
+| `name` | | The toggle's label. Lines save their choices by name |
+| `char` | | The character it replaces |
+| `glyph` | | A character in `order` whose cell holds it. Without it, its cell comes after the cells in `order`, in the order the alternates are listed |
+| `default` | `[]` | The line types it starts on for: `"top"`, `"bottom"` or `"small"` |
+| `kerning` | | Kerning used while it is on, written with `char`, eg `{ "8": ["&t"] }` |
+
+```json
+"alternates": [
+  { "name": "Creeper A", "char": "a", "glyph": "😳", "default": ["top"] },
+  { "name": "Version 2 &", "char": "&", "kerning": { "8": ["&t"] } }
+]
+```
+
 ## font.png
 
 The font editor makes this for you, but it can be edited by hand. It has to be fully opaque.
@@ -114,7 +128,7 @@ The font editor makes this for you, but it can be edited by hand. It has to be f
 - Grey pixels set how deep that part of the character is: the lighter the grey, the shallower. A font with more than one shade has layers.
 - Green pixels in the red column to the right of a cell mark the rows of that character that stretch.
 
-When `order` is the default, one extra cell after the rest is the space character.
+When `order` is the default, one extra cell after the cells in `order` is the space character.
 
 ## Adding a font with a pull request
 

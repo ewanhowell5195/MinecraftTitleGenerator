@@ -1,6 +1,6 @@
 import { ref } from "vue"
 import { CAMERA_PANEL } from "#lib/panels/camera.js"
-import { CREEPER_PANEL } from "#lib/panels/font.js"
+import { ALTERNATES_PANEL } from "#lib/panels/font.js"
 import { FONT_PANEL } from "#lib/panels/fontSource.js"
 import { canCopySection, canPasteSection, copySection, pasteSection } from "#lib/panels/sectionClipboard.js"
 import { RENDER_PANELS, SECTION_PANELS, sectionFits, sectionPanels } from "#lib/panels/sections.js"
@@ -35,7 +35,7 @@ const UNSELECTED = [null]
 const TABS = [
   { id: "text", name: "Text", icon: "text_fields", copies: "text", groups: () => ["title-words"], panels: lineOnly },
   { id: "shape", name: "Shape", icon: "interests", copies: "placement", panels: () => SECTION_PANELS.shape.concat(SECTION_PANELS.placement) },
-  { id: "font", name: "Font", icon: "font_download", copies: "font", groups: kind => kind === "word" ? ["font-note"] : [], panels: (panels, kind) => kind === "word" ? [CREEPER_PANEL] : panels },
+  { id: "font", name: "Font", icon: "font_download", copies: "font", groups: kind => kind === "word" ? ["font-note"] : [], panels: (panels, kind) => kind === "word" ? [ALTERNATES_PANEL] : panels },
   { id: "texture", name: "Texture", icon: "texture", copies: "texture" },
   { id: "colour", name: "Color", icon: "palette", copies: "colour" },
   { id: "overlays", name: "Overlay", icon: "layers", copies: "overlays" },

@@ -105,7 +105,7 @@ describe("the real title file", () => {
   test("saves back without the scale that gets solved", async () => {
     await openTitle(fileOf(REAL_FILE))
     const saved = await save()
-    assert.deepEqual(saved, { format: "minecraft-title", version: 10, lines: [{ texture: "cracked" }, { type: "bottom", matchWidth: 0, matchBottom: false, words: [{ text: "title", texture: "fired", hue: 359, customBorder: true, borderColour: "#230f00" }, { text: "generator", texture: "fired", hue: 180, customBorder: true, borderColour: "#001329", customEdge: true, edgeColour: "#11467d" }] }] })
+    assert.deepEqual(saved, { format: "minecraft-title", version: 11, lines: [{ texture: "cracked" }, { type: "bottom", matchWidth: 0, matchBottom: false, words: [{ text: "title", texture: "fired", hue: 359, customBorder: true, borderColour: "#230f00" }, { text: "generator", texture: "fired", hue: 180, customBorder: true, borderColour: "#001329", customEdge: true, edgeColour: "#11467d" }] }] })
   })
 
   test("opens the same after saving", async () => {
@@ -121,7 +121,7 @@ describe("the real title file", () => {
 describe("saving trims settings", () => {
   test("a brand new title saves an empty line", async () => {
     setScene(createObject())
-    assert.deepEqual(await save(), { format: "minecraft-title", version: 10, lines: [{}] })
+    assert.deepEqual(await save(), { format: "minecraft-title", version: 11, lines: [{}] })
   })
 
   test("an object at its type defaults saves only its type", async () => {
@@ -611,6 +611,23 @@ describe("opening", () => {
     assert.equal(upgradeLine({ type: "bottom", customFont: customFont(false), depth: 4 }, 9).depth, 34)
   })
 
+  test("the creeper face from version 10 becomes the Creeper A alternate", () => {
+    assert.deepEqual(upgradeLine({ text: "a", creeperFace: false }, 10), { text: "a", alternates: { "Creeper A": false } })
+    assert.deepEqual(upgradeLine({ type: "bottom", text: "a", creeperFace: true, words: [{ text: "a" }, { text: "b", creeperFace: false }] }, 10), { type: "bottom", text: "a", alternates: { "Creeper A": true }, words: [{ text: "a" }, { text: "b", alternates: { "Creeper A": false } }] })
+    assert.deepEqual(upgradeLine({ text: "a" }, 10), { text: "a" })
+    assert.deepEqual(upgradeLine({ text: "a", creeperFace: false }, 11), { text: "a", creeperFace: false })
+  })
+
+  test("simlish from version 10 keeps its a without the creeper face", () => {
+    assert.deepEqual(upgradeLine({ text: "a", font: "minecraft-ten-simlish" }, 10).alternates, { "Creeper A": false })
+  })
+
+  test("minecraft ten v2 from version 10 becomes minecraft ten with every version 2 character on", () => {
+    const upgraded = upgradeLine({ text: "a", font: "minecraft-ten-v2", creeperFace: false }, 10)
+    assert.equal(upgraded.font, "minecraft-ten")
+    assert.deepEqual(upgraded.alternates, { "Creeper A": false, "Version 2 C": true, "Version 2 E": true, "Version 2 F": true, "Version 2 N": true, "Version 2 3": true, "Version 2 4": true, "Version 2 &": true, "Version 2 ?": true, "Version 2 -": true, "Version 2 _": true })
+  })
+
   test("depth from version 5 uses each type's anchor", async () => {
     await openTitle(fileOf(title([{ text: "a", depth: 30 }, { type: "small", text: "b", depth: 30 }], { version: 5 })))
     assert.deepEqual(scene.objects.map(object => object.depthAnchor), ["back", "middle"])
@@ -683,7 +700,7 @@ describe("rejected files", () => {
     ["a JSON null", "null", "Couldn't open test.mctitle: this isn't a Minecraft title file"],
     ["another format", { format: "something-else", version: 1, lines: [{}] }, "Couldn't open test.mctitle: this isn't a Minecraft title file"],
     ["no format", { version: 1, lines: [{}] }, "Couldn't open test.mctitle: this isn't a Minecraft title file"],
-    ["a newer version", title([{}], { version: 11 }), "Couldn't open test.mctitle: it was saved by a newer version of the generator (format 11)"],
+    ["a newer version", title([{}], { version: 12 }), "Couldn't open test.mctitle: it was saved by a newer version of the generator (format 12)"],
     ["no lines key", { format: "minecraft-title", version: 1 }, "Couldn't open test.mctitle: it has no text in it"],
     ["empty lines", title([]), "Couldn't open test.mctitle: it has no text in it"],
     ["lines that are not a list", title("words"), "Couldn't open test.mctitle: it has no text in it"],

@@ -1,4 +1,4 @@
-import { fontFolder, fullOrder, sheetOwner } from "#lib/font/catalog.js"
+import { fontFolder, fullOrder } from "#lib/font/catalog.js"
 import { parseMask } from "#lib/font/sheetParse.js"
 import { GENERATED_EDGE_OVERLAYS, GENERATED_SETTINGS, withGenerated } from "#lib/texture/overlays/settings.js"
 import { titleCase } from "#lib/core/names.js"
@@ -10,12 +10,7 @@ import { FACE_PANELS, overlayLayer } from "#lib/settings/textureDefaults.js"
 import { DEFAULT_ROLES, HEX_COLOUR, pngProblem, pngSize, textureDensity } from "../submissions.js"
 
 export function submissionFont(fonts, id) {
-  const entry = fonts.find(font => font.id === id)
-  return entry ? sheetOwner(entry, fonts) : null
-}
-
-export function fontOwners(fonts) {
-  return fonts.filter(font => sheetOwner(font, fonts) === font)
+  return fonts.find(font => font.id === id) ?? null
 }
 
 export function texturesList(font) {
@@ -66,7 +61,7 @@ export function overlayChoices(list, layer = null, count = 1) {
 export function fontLayerCount(ctx, font) {
   return ctx.memo(`layers:${font.id}`, async () => {
     const image = await decodePng(await ctx.bytes(`/${fontFolder(font)}/font.png`))
-    return parseMask(image.data, image.width, image.height, fullOrder(font, ctx.fonts), defaultBorder("top", font)).layers?.length ?? 1
+    return parseMask(image.data, image.width, image.height, fullOrder(font), defaultBorder("top", font)).layers?.length ?? 1
   })
 }
 

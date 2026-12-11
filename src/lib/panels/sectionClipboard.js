@@ -9,7 +9,7 @@ import { panelTarget } from "./panel.js"
 const PANELS = {
   text: ["placement"],
   placement: ["placement"],
-  font: ["font", "curves", "creeper", "terminators", "spacing"],
+  font: ["font", "curves", "alternates", "terminators", "spacing"],
   texture: ["texture"],
   colour: ["colour", "outline", "faces", "inner", "sides"],
   overlays: ["overlays", "edgeOverlays"]

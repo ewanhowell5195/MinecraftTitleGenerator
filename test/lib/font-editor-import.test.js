@@ -4,7 +4,7 @@ import opentype from "opentype.js"
 import { compress } from "woff2-encoder"
 import { publishedFonts, readMask } from "../../generator/fonts.js"
 import { parseMask } from "#lib/font/sheetParse.js"
-import { splitCells } from "#lib/font/catalog.js"
+import { isAlternateKey } from "#lib/font/alternates.js"
 import { CREEPER } from "#lib/font/order.js"
 import { REQUIRED_CHARACTERS, SPACE_CHAR, addCharacters } from "#lib/font/editor/characters.js"
 import { exportJson } from "#lib/font/editor/export.js"
@@ -25,9 +25,9 @@ describe("starting from a published font", () => {
   function copyOf(id) {
     if (copies.has(id)) return copies.get(id)
     const entry = fonts.find(item => item.id === id)
-    const { png, cells } = readMask(entry, fonts)
+    const { png, cells } = readMask(entry)
     const zero = parseMask(png.data, png.width, png.height, cells.map(cell => cell.char).join(""), 0)
-    const { glyphs } = splitCells(entry, fonts, zero.list)
+    const glyphs = Object.fromEntries(zero.list.filter(cell => !isAlternateKey(cell.char)).map(cell => [cell.char, cell]))
     copies.set(id, { entry, glyphs, capHeight: zero.capHeight, font: fontFromPublished({ ...entry, name: entry.name ?? entry.id }, Object.values(glyphs), zero.capHeight) })
     return copies.get(id)
   }

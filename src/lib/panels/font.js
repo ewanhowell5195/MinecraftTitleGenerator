@@ -1,5 +1,7 @@
 import { fontSpace, fontTerminatorSpace, hasTerminators } from "../geometry/layout.js"
 import { isCustomFont } from "../settings/settings.js"
+import { alternateOn } from "../font/alternates.js"
+import { host } from "./host.js"
 
 export const CURVES_PANEL = {
   id: "curves",
@@ -12,13 +14,30 @@ export const CURVES_PANEL = {
   ]
 }
 
-export const CREEPER_PANEL = {
-  id: "creeper",
-  title: "Creeper face",
-  shown: (get, { font }) => !!font?.glyphs["\u{1F633}"],
-  controls: [
-    { type: "toggle", key: "creeperFace", label: "Creeper face on A", hint: (get, { font }) => `${font.multicase ? "Every capital A" : "Every a"} gets the creeper face. Split a word off to set it for just part of the text` }
-  ]
+function shownAlternates({ font }) {
+  if (!font?.alternates?.length) return []
+  const raw = host.selection ? host.selection.value.filter(other => other.shape === null).map(other => other.text).join("") : host.lineText(host.line.value)
+  const text = font.multicase ? raw : raw.toLowerCase()
+  return font.alternates.filter(alternate => text.includes(alternate.char))
+}
+
+function chosenAlternates(chosen, alternate, on, type) {
+  const { [alternate.name]: old, ...rest } = chosen ?? {}
+  return on === alternate.default.includes(type) ? rest : { ...rest, [alternate.name]: on }
+}
+
+export const ALTERNATES_PANEL = {
+  id: "alternates",
+  title: "Alternate characters",
+  shown: (get, context) => shownAlternates(context).length > 0,
+  controls: (get, context) => shownAlternates(context).map(alternate => ({
+    type: "toggle",
+    key: "alternates",
+    id: alternate.name,
+    label: alternate.name,
+    read: read => alternateOn(alternate, read("alternates"), read("type")),
+    write: (on, { get: read, set }) => set("alternates", chosenAlternates(read("alternates"), alternate, on, read("type")))
+  })).concat({ type: "hint", text: "Split a word off to set these for just part of the text." })
 }
 
 export const TERMINATORS_PANEL = {

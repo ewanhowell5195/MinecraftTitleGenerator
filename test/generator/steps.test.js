@@ -10,7 +10,6 @@ import { prepare as fontAssetStep } from "../../generator/submissionSteps/fontAs
 import { prepare as shapeStep } from "../../generator/submissionSteps/shape.js"
 import { prepare as stripStep } from "../../generator/submissionSteps/strip.js"
 import { drawThumbnails, thumbnailEntry, thumbnailList } from "../../generator/thumbnails.js"
-import { sheetOwner } from "#lib/font/catalog.js"
 import { jsonText } from "#lib/core/jsonText.js"
 
 const HERE = path.resolve(".")
@@ -47,10 +46,8 @@ afterEach(() => {
 describe("the font asset step", () => {
   const fonts = publishedFonts()
 
-  test("asks for thumbnails of the font whose textures changed and every font sharing its sheet", () => {
-    const sharing = fonts.filter(font => sheetOwner(font, fonts).id === "minecraft-ten").map(font => ["generator/thumbnails.js", font.id])
-    assert.ok(sharing.length > 1)
-    assert.deepEqual(asked(fontAssetStep, HERE, ["public/fonts/minecraft-ten/textures.json", "public/fonts/minecraft-ten/textures/gold.png"]), sharing)
+  test("asks for thumbnails of the font whose textures changed", () => {
+    assert.deepEqual(asked(fontAssetStep, HERE, ["public/fonts/minecraft-ten/textures.json", "public/fonts/minecraft-ten/textures/gold.png"]), [["generator/thumbnails.js", "minecraft-ten"]])
     assert.deepEqual(asked(fontAssetStep, HERE, ["public/fonts/minecraft-ten/variants/minecraft-ten-cyrillic/textures.json"]), [["generator/thumbnails.js", "minecraft-ten-cyrillic"]])
   })
 

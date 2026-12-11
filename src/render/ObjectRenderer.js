@@ -11,7 +11,7 @@ import { withDraftShadows, withFinalShadows } from "../lib/texture/overlays/shad
 import { CUSTOM_SHAPE, SILHOUETTE_TEXT, shapeOf } from "../lib/geometry/shapes.js"
 import { hasMarks } from "../lib/font/stretchMarks.js"
 import { loadFont } from "../lib/font/font.js"
-import { sheetFolder } from "../lib/font/catalog.js"
+import { fontFolder } from "../lib/font/catalog.js"
 import { thumbnailItems } from "../lib/geometry/layout.js"
 import { TYPE_SCALES } from "../lib/geometry/placement.js"
 import { setHeights, usePlacement, usePublished } from "./objectState.js"
@@ -112,7 +112,7 @@ export default {
     function wordShape(other) {
       return {
         text: other.shape === null ? other.text : other.shape === CUSTOM_SHAPE ? SILHOUETTE_TEXT : font.value?.order ?? "",
-        creeper: other.shape === null && other.creeperFace,
+        ...(other.shape === null && { alternates: other.alternates ?? {}, type: other.type }),
         space: other.spaceBefore,
         arc: { mode: other.wordArcMode, top: other.wordArcTop / 100, bottom: other.wordArcBottom / 100, move: other.wordArcMove / 100, centre: other.wordArcCentre / 100, marked: other.wordArcMarked },
         stretch: other.wordScaleMarked && marked.value ? other.wordScaleY : 1
@@ -475,12 +475,11 @@ export default {
       const shape = object.shape === null || customShape ? null : shapeOf(props.shapes, object.shape)
       const custom = !shape && isCustomFont(id) && object.customFont ? await customFontEntry(object.customFont, lineText.value) : null
       if (token !== fontRequest) return
-      const fonts = shape ? [] : custom ? props.fonts.concat(custom) : props.fonts
       const data = shape ?? custom ?? props.fonts.find(entry => entry.id === id) ?? props.fonts[0]
       if (!data) throw new Error("no fonts available")
       if (!shape && !customShape && object.font !== data.id) props.title.quietly(() => (object.font = data.id))
-      preload(sheetFolder(data, fonts))
-      const loaded = await loadFont(data, fonts)
+      preload(fontFolder(data))
+      const loaded = await loadFont(data)
       const [layout, textures] = await Promise.all([sheetFor(loaded), fontTextures(loaded.sheetFolder, loaded.strips)])
       if (token !== fontRequest) return
       applyFontDefaults(object, loaded, textures, list.value, props.title.quietly)

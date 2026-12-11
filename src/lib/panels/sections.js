@@ -1,6 +1,6 @@
 import { isMinecraftShape } from "../geometry/shapes.js"
 import { FACE_PANELS, FILTERS_PANEL, OUTLINE_PANEL } from "./colour.js"
-import { CREEPER_PANEL, CURVES_PANEL, SPACING_PANEL, TERMINATORS_PANEL } from "./font.js"
+import { ALTERNATES_PANEL, CURVES_PANEL, SPACING_PANEL, TERMINATORS_PANEL } from "./font.js"
 import { FONT_PANEL } from "./fontSource.js"
 import { ARC_PANEL, GEOMETRY_PANEL } from "./form.js"
 import { layersPanel } from "./layers.js"
@@ -18,7 +18,7 @@ const DRAWN_SECTIONS = new Set(["texture", "overlays"])
 
 export const SECTION_PANELS = {
   text: [PLACEMENT_PANEL],
-  font: [FONT_PANEL, CURVES_PANEL, CREEPER_PANEL, TERMINATORS_PANEL, SPACING_PANEL],
+  font: [FONT_PANEL, CURVES_PANEL, ALTERNATES_PANEL, TERMINATORS_PANEL, SPACING_PANEL],
   shape: [SHAPE_PANEL],
   placement: [PLACEMENT_PANEL],
   texture: [layersPanel("texture"), TEXTURE_PANEL, TILING_PANEL],

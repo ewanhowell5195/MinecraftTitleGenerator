@@ -216,7 +216,7 @@
       const fonts = await loadFontList()
       const users = new Map()
       for (const item of fonts) {
-        for (const strip of stripsOf(item, fonts)) {
+        for (const strip of stripsOf(item)) {
           const { id } = stripUse(strip)
           users.set(id, (users.get(id) ?? []).concat(item.id))
         }

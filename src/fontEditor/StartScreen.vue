@@ -35,7 +35,6 @@
   const busy = ref("")
 
   const final = computed(() => `${height.value * grid.value} pixels tall and ${width.value * grid.value} wide`)
-  const startable = computed(() => fonts.value.filter(entry => !entry.inherits))
   const sizes = { height, width, grid }
   const { changed, reset } = resettable(sizes, BLANK_SIZE, ["height", "grid"])
   const valid = computed(() => [height.value, width.value, grid.value].every(value => Number.isInteger(value) && value >= 1))
@@ -156,7 +155,7 @@
         <h2>Start from a font</h2>
         <p class="hint">Copies its characters and settings into a new font of your own.</p>
         <TileGrid :min="170">
-          <Tile v-for="entry of startable" :key="entry.id" :label="fullName(entry, fonts)" :image="fontThumbnail(entry)" :author="fontCredit(entry, fonts)" @pick="startFrom(entry)" />
+          <Tile v-for="entry of fonts" :key="entry.id" :label="fullName(entry, fonts)" :image="fontThumbnail(entry)" :author="fontCredit(entry, fonts)" @pick="startFrom(entry)" />
         </TileGrid>
       </section>
     </div>

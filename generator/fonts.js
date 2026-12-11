@@ -1,5 +1,5 @@
 import path from "node:path"
-import { flattenFonts, fontFolder, fullOrder, sheetOwner, stripsOf } from "../src/lib/font/catalog.js"
+import { flattenFonts, fontFolder, fullOrder, stripsOf } from "../src/lib/font/catalog.js"
 import { parseMask } from "../src/lib/font/sheetParse.js"
 import { defaultBorder } from "../src/lib/settings/defaults.js"
 import { mergeStrips, stripFolder, stripUse } from "../src/lib/font/strips.js"
@@ -17,8 +17,8 @@ export function readStripSet(item, root = ROOT) {
   return { ...readJson(path.join(folder, "textures.json")), id, offset, layer, skip, folder }
 }
 
-export function fontTextureList(entry, list, root = ROOT) {
-  return mergeStrips(readJson(path.join(fontDir(sheetOwner(entry, list), root), "textures.json")), stripsOf(entry, list).map(item => readStripSet(item, root)))
+export function fontTextureList(entry, root = ROOT) {
+  return mergeStrips(readJson(path.join(fontDir(entry, root), "textures.json")), stripsOf(entry).map(item => readStripSet(item, root)))
 }
 
 export function fontDir(font, root = ROOT) {
@@ -37,10 +37,10 @@ export function publishedModels(root = ROOT) {
   return readJson(path.join(publicDir(root), "shapes/shapes.json")).filter(shape => shape.kind === "model").map(shape => shape.id)
 }
 
-export function readMask(entry, list, root = ROOT) {
+export function readMask(entry, root = ROOT) {
   const folder = fontDir(entry, root)
   const file = path.join(folder, "font.png")
   const png = readPng(file)
-  const { list: cells, capHeight, layers } = parseMask(png.data, png.width, png.height, fullOrder(entry, list), defaultBorder("top", entry))
+  const { list: cells, capHeight, layers } = parseMask(png.data, png.width, png.height, fullOrder(entry), defaultBorder("top", entry))
   return { folder, file, png, cells, capHeight, layers }
 }

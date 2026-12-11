@@ -1,7 +1,7 @@
 import { fontTextures, stripTextures } from "../texture/assets.js"
 import { authorText } from "../core/authors.js"
 import { keyed } from "../core/keyed.js"
-import { fullName, sheetFolder, stripsOf } from "./catalog.js"
+import { fontFolder, fullName, stripsOf } from "./catalog.js"
 import { titleCase } from "../core/names.js"
 
 const STRIPS = "strips."
@@ -16,7 +16,7 @@ function fontNamed(id, fonts) {
 function request(owner, fonts) {
   if (owner.startsWith(STRIPS)) return stripTextures(owner.slice(STRIPS.length))
   const entry = fontNamed(owner, fonts)
-  return fontTextures(sheetFolder(entry, fonts), stripsOf(entry, fonts))
+  return fontTextures(fontFolder(entry), stripsOf(entry))
 }
 
 function listOf(owner, fonts) {

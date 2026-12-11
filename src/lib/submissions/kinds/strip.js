@@ -2,7 +2,7 @@ import { fullName } from "#lib/font/catalog.js"
 import { DEFAULT_STRIPS, STRIP_ANCHORS } from "#lib/font/strips.js"
 import { HEX_COLOUR, SUBMISSION_LIMITS, pngProblem, pngSize, textProblem } from "../submissions.js"
 import { submissionFont, texturesList } from "./fontAsset.js"
-import { STRIP_LIMITS, heightList, setIdOf, setIds, setName, sharedHeights, stripOwners, stripSet, stripTarget, targetRows } from "./stripFit.js"
+import { STRIP_LIMITS, heightList, setIdOf, setIds, setName, sharedHeights, stripSet, stripTarget, targetRows } from "./stripFit.js"
 
 function storedSize(size) {
   return size && Number.isInteger(size.width) && Number.isInteger(size.height) ? { width: size.width, height: size.height } : null
@@ -47,7 +47,7 @@ async function forNew(details, ctx) {
   if (details.stretch === true) clean.stretch = true
   const shaped = !problems.depth && !problems.height && !problems.baseline
   if (shaped) Object.assign(clean, { depth: details.depth, baseline: details.baseline, height: details.height })
-  const chosen = Array.isArray(details.fonts) ? Array.from(new Set(details.fonts.map(item => stripOwners(ctx.fonts).find(font => font.id === item)))) : []
+  const chosen = Array.isArray(details.fonts) ? Array.from(new Set(details.fonts.map(item => ctx.fonts.find(font => font.id === item)))) : []
   if (!chosen.length || chosen.includes(undefined)) problems.fonts = "Pick the fonts that use the new strip type."
   else if (shaped) clean.fonts = chosen.map(font => font.id)
   return { problems, clean, target: "new", what: "this strip type" }

@@ -17,18 +17,18 @@ function flatTexture(folder) {
   return flats.get(folder)
 }
 
-async function drawSample(data, list, text) {
-  const font = await loadFont(data, list)
+async function drawSample(data, text) {
+  const font = await loadFont(data)
   const entry = { ...font, multicase: font.letterCase === "both" }
   const scene = fontScene(entry, { glyphs: font.glyphs, cells: font.cells, capHeight: font.capHeight, layers: font.layers, kerning: font.kerning, depth: defaultDepth(font) }, text)
   if (!scene) return null
   return pngUrl(flatThumbnail(entry, scene, await flatTexture(font.sheetFolder)))
 }
 
-export function fontSample(data, list, text) {
+export function fontSample(data, text) {
   const key = `${data.id}\n${text}`
   if (!samples.has(key)) {
-    samples.set(key, drawSample(data, list, text).catch(err => {
+    samples.set(key, drawSample(data, text).catch(err => {
       samples.delete(key)
       throw err
     }))

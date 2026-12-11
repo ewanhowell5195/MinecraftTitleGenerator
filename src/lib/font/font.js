@@ -3,7 +3,8 @@ import { defaultBorder } from "../settings/defaults.js"
 import { titleCase } from "../core/names.js"
 import { platform } from "../core/platform.js"
 import { parseMask } from "./sheetParse.js"
-import { FONTS_FOLDER, flattenFonts, fontFolder, fullOrder, orderOf, splitCells } from "./catalog.js"
+import { FONTS_FOLDER, flattenFonts, fontFolder, fullOrder, orderOf } from "./catalog.js"
+import { fontAlternates } from "./alternates.js"
 
 export function loadImage(src) {
   return platform.loadImage(src)
@@ -27,10 +28,10 @@ export function forgetFont(id) {
   loaded.delete(id)
 }
 
-export function loadFont(data, list) {
+export function loadFont(data) {
   const key = data.folder ? `${data.id} ${data.folder}` : data.id
   if (!loaded.has(key)) {
-    loaded.set(key, readFont(data, list).catch(err => {
+    loaded.set(key, readFont(data).catch(err => {
       loaded.delete(key)
       throw err
     }))
@@ -38,27 +39,12 @@ export function loadFont(data, list) {
   return loaded.get(key)
 }
 
-async function readFont(data, list) {
-  if (data.inherits) {
-    const parent = list.find(entry => entry.id === data.variant)
-    if (!parent) throw new Error(`${data.id} inherits from ${data.variant}, which is not in the font list`)
-    const inherited = await loadFont(parent, list)
-    return {
-      ...inherited,
-      ...meta(data),
-      id: data.id,
-      name: data.name,
-      variant: data.variant,
-      folder: fontFolder(data),
-      kerning: { ...inherited.kerning, ...data.kerning },
-      glyphs: { ...inherited.glyphs, ...inherited.alternates[data.id] }
-    }
-  }
+async function readFont(data) {
   const folder = fontFolder(data)
   const image = await loadImage(`${folder}/font.png`)
   const pixels = pixelsOf(image)
-  const { list: cells, capHeight, layers } = parseMask(pixels, image.width, image.height, fullOrder(data, list), defaultBorder("top", data))
-  const { glyphs, alternates } = splitCells(data, list, cells)
+  const { glyphs, list: cells, capHeight, layers } = parseMask(pixels, image.width, image.height, fullOrder(data), defaultBorder("top", data))
+  const { alternates, kerning } = fontAlternates(data, glyphs, data.kerning)
   return {
     layers,
     height: capHeight + defaultBorder("top", data) * 2,
@@ -69,7 +55,7 @@ async function readFont(data, list) {
     folder,
     sheetFolder: folder,
     order: orderOf(data),
-    kerning: data.kerning ?? {},
+    kerning,
     capHeight,
     glyphs,
     alternates,

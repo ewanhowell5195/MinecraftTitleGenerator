@@ -1,7 +1,7 @@
 import { fontTextures, importedTextures, loadTileables, modelTextures } from "../texture/assets.js"
 import { typeDefaults } from "../settings/defaults.js"
 import { loadFontList } from "../font/font.js"
-import { sheetFolder, stripsOf } from "../font/catalog.js"
+import { fontFolder, stripsOf } from "../font/catalog.js"
 import { isCustomFont } from "../settings/settings.js"
 import { LAYERS, OVERLAY_KINDS } from "../settings/textureDefaults.js"
 import { isMinecraftShape, loadShapeList } from "../geometry/shapes.js"
@@ -34,7 +34,7 @@ async function listOf(object, fonts, shapes) {
   if (isCustomFont(object.font) && object.customFont?.google) return { owner: { id: object.font }, list: await importedTextures() }
   const font = fonts.find(entry => entry.id === object.font)
   if (!font) return { problem: `there is no font called ${object.font}` }
-  return { owner: font, list: await fontTextures(sheetFolder(font, fonts), stripsOf(font, fonts)) }
+  return { owner: font, list: await fontTextures(fontFolder(font), stripsOf(font)) }
 }
 
 async function objectNameProblem(object, [fonts, tileables, shapes]) {

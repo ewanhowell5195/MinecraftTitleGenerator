@@ -5,7 +5,7 @@ import { computed, effectScope, reactive, ref, shallowRef } from "vue"
 import { CAMERA_PANEL } from "#lib/panels/camera.js"
 import { FACE_PANELS, FILTERS_PANEL, OUTLINE_PANEL } from "#lib/panels/colour.js"
 import { CONTROLS, checkControls } from "#lib/panels/controls.js"
-import { CREEPER_PANEL, CURVES_PANEL, SPACING_PANEL, TERMINATORS_PANEL } from "#lib/panels/font.js"
+import { ALTERNATES_PANEL, CURVES_PANEL, SPACING_PANEL, TERMINATORS_PANEL } from "#lib/panels/font.js"
 import { ARC_PANEL, GEOMETRY_PANEL } from "#lib/panels/form.js"
 import { usePanelHost } from "#lib/panels/host.js"
 import { layersPanel } from "#lib/panels/layers.js"
@@ -26,7 +26,7 @@ import { createTitle, wordsOf } from "#lib/title/title.js"
 
 const SET_BY_PLACEMENT = ["depthAnchor"]
 const FORM = [GEOMETRY_PANEL, ARC_PANEL].concat(TWIST_PANELS)
-const SECTIONS = { arc: ARC_PANEL, colour: FILTERS_PANEL, curves: CURVES_PANEL, creeper: CREEPER_PANEL, geometry: GEOMETRY_PANEL, outline: OUTLINE_PANEL, spacing: SPACING_PANEL, terminators: TERMINATORS_PANEL, tiling: TILING_PANEL }
+const SECTIONS = { arc: ARC_PANEL, colour: FILTERS_PANEL, curves: CURVES_PANEL, geometry: GEOMETRY_PANEL, outline: OUTLINE_PANEL, spacing: SPACING_PANEL, terminators: TERMINATORS_PANEL, tiling: TILING_PANEL }
 for (const panel of FACE_PANELS.concat(TWIST_PANELS)) SECTIONS[panel.id] = panel
 
 const LIST = { textures: { flat: {} }, overlays: { shine: { generated: "shine", default: { blend: "screen", opacity: 60 } } }, edgeOverlays: {} }
@@ -66,7 +66,7 @@ function edit(values) {
 }
 
 before(() => {
-  usePanelHost({ title, library: { tileables: {} }, camera: reactive(fullCamera()), active, current, currentWord: current, line: current, layer, words: object => wordsOf(object, title), popular: entries => entries })
+  usePanelHost({ title, library: { tileables: {} }, camera: reactive(fullCamera()), active, current, currentWord: current, line: current, selection: computed(() => current.value ? [current.value] : []), layer, words: object => wordsOf(object, title), popular: entries => entries })
 })
 
 beforeEach(() => {
@@ -237,6 +237,25 @@ describe("a panel's state", () => {
     assert.equal(state.isShown(spacing), true)
     active.value = { font: FONT, list: LIST }
     assert.equal(state.isShown(spacing), false)
+  })
+
+  test("alternate characters lists only the alternates for characters in the text, and saves only changes from the default", () => {
+    const alternates = [{ name: "Creeper A", char: "a", key: "\u{1F633}", default: ["top"] }, { name: "Version 2 N", char: "n", key: "\u{F0000}", default: [] }]
+    active.value = { font: { ...FONT, alternates }, list: LIST }
+    const object = edit({ text: "BAT" })
+    const state = open(ALTERNATES_PANEL)
+    const toggles = () => state.resolved(ALTERNATES_PANEL.controls).filter(item => item.type === "toggle")
+    assert.deepEqual(toggles().map(item => item.label), ["Creeper A"])
+    assert.equal(state.valueOf(toggles()[0]), true)
+    state.change(toggles()[0], false)
+    assert.deepEqual(object.alternates, { "Creeper A": false })
+    state.change(toggles()[0], true)
+    assert.deepEqual(object.alternates, {})
+    object.text = "banana"
+    assert.deepEqual(toggles().map(item => item.label), ["Creeper A", "Version 2 N"])
+    object.text = "xyz"
+    assert.equal(state.isShown(ALTERNATES_PANEL), false)
+    active.value = { font: FONT, list: LIST }
   })
 
   test("a switched off panel can be turned on", () => {

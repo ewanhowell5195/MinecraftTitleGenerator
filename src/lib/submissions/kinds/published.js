@@ -1,4 +1,4 @@
-import { fontFolder, linkText, sheetOwner, stripsOf } from "#lib/font/catalog.js"
+import { fontFolder, linkText, stripsOf } from "#lib/font/catalog.js"
 import { encodeTitle } from "#lib/link/linkformat.js"
 import { DEFAULT_FONT } from "#lib/settings/defaults.js"
 import { overlayLayer } from "#lib/settings/textureDefaults.js"
@@ -15,9 +15,9 @@ export function overlayLook(layer) {
 export function stripFonts(item, fonts) {
   const target = stripTarget(item.target)
   if (target.kind === "font") return fonts.filter(font => font.id === target.id)
-  if (target.kind === "set") return fonts.filter(font => stripsOf(font, fonts).some(use => stripUse(use).id === target.id)).sort((a, b) => (b.id === DEFAULT_FONT) - (a.id === DEFAULT_FONT))
+  if (target.kind === "set") return fonts.filter(font => stripsOf(font).some(use => stripUse(use).id === target.id)).sort((a, b) => (b.id === DEFAULT_FONT) - (a.id === DEFAULT_FONT))
   const chosen = item.details.fonts ?? []
-  return fonts.filter(font => chosen.includes(sheetOwner(font, fonts).id))
+  return fonts.filter(font => chosen.includes(font.id))
 }
 
 function publishedLine(item, fonts, text) {

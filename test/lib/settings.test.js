@@ -21,7 +21,7 @@ const TOP_DEFAULTS = {
   type: "top",
   row: 0,
   rowSpacing: 0,
-  creeperFace: true,
+  alternates: {},
   depth: 22,
   depthAnchor: "back",
   border: 2,
@@ -186,7 +186,6 @@ const TOP_DEFAULTS = {
 const BOTTOM_DEFAULTS = {
   ...TOP_DEFAULTS,
   type: "bottom",
-  creeperFace: false,
   depth: 52,
   depthAnchor: "front",
   internalFaces: true,
@@ -199,7 +198,6 @@ const BOTTOM_DEFAULTS = {
 const SMALL_DEFAULTS = {
   ...TOP_DEFAULTS,
   type: "small",
-  creeperFace: false,
   depthAnchor: "middle",
   border: 3,
   clipHoles: false,

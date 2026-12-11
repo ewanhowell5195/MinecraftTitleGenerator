@@ -13,7 +13,7 @@ import { creditsHtml } from "#src/site/credits/build.js"
 import { fonts, sheets } from "../helpers/published.js"
 
 describe("published strips", () => {
-  const users = fonts.filter(font => stripsOf(font, fonts).length && !font.inherits)
+  const users = fonts.filter(font => stripsOf(font).length)
   const sets = new Map()
 
   function setOf(id) {
@@ -28,7 +28,7 @@ describe("published strips", () => {
   test("every strip type a font uses has a height its strips line up with", () => {
     assert.ok(users.length)
     for (const font of users) {
-      for (const { id } of stripsOf(font, fonts).map(stripUse)) {
+      for (const { id } of stripsOf(font).map(stripUse)) {
         const set = setOf(id)
         assert.ok(Number.isInteger(set.height), `the ${id} strips need a height`)
         for (const [name, height] of set.heights) {
@@ -41,7 +41,7 @@ describe("published strips", () => {
 
   test("every strip that doesn't stretch has a known anchor, and stretching strips have none", () => {
     for (const font of users) {
-      for (const { id } of stripsOf(font, fonts).map(stripUse)) {
+      for (const { id } of stripsOf(font).map(stripUse)) {
         for (const [name, data] of Object.entries(setOf(id).textures)) {
           for (const [variant, own] of [[name, {}]].concat(Object.entries(data.variants ?? {}))) {
             const entry = { ...data, ...own }
@@ -58,7 +58,7 @@ describe("published strips", () => {
       for (const [id, data] of Object.entries(readJson(path.join(fontDir(font), "textures.json")).textures)) {
         if (!data.strip) continue
         assert.ok(Object.keys(data.variants ?? {}).length, `${font.id}.${id} attaches to ${data.strip} with no variants`)
-        assert.ok(stripsOf(font, fonts).map(item => stripUse(item).id).includes(data.strip), `${font.id}.${id} attaches to ${data.strip}, which it doesn't list`)
+        assert.ok(stripsOf(font).map(item => stripUse(item).id).includes(data.strip), `${font.id}.${id} attaches to ${data.strip}, which it doesn't list`)
         assert.ok(setOf(data.strip).textures[id], `${font.id}.${id} attaches to ${data.strip}, which has no ${id}`)
       }
     }
@@ -67,7 +67,7 @@ describe("published strips", () => {
   test("strips only default to overlays every font has", () => {
     const generated = withGenerated({})
     for (const font of users) {
-      for (const { id } of stripsOf(font, fonts).map(stripUse)) {
+      for (const { id } of stripsOf(font).map(stripUse)) {
         for (const [name, data] of Object.entries(setOf(id).textures)) {
           for (const entry of [data].concat(Object.values(data.variants ?? {}))) {
             for (const layer of entry.overlays ?? []) assert.ok(generated[layer.overlay], `${id}.${name} uses ${layer.overlay}, which is not a generated overlay`)
@@ -78,7 +78,7 @@ describe("published strips", () => {
   })
 
   test("every font's texture list loads", () => {
-    for (const font of fonts) assert.ok(fontTextureList(font, fonts).textures)
+    for (const font of fonts) assert.ok(fontTextureList(font).textures)
   })
 })
 
@@ -97,7 +97,7 @@ describe("published credits", () => {
       else {
         const entry = fonts.find(font => font.id === owner)
         assert.ok(entry, `no font ${owner}`)
-        lists.set(owner, fontTextureList(entry, fonts))
+        lists.set(owner, fontTextureList(entry))
       }
     }
     return lists.get(owner)

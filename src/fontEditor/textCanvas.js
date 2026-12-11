@@ -3,13 +3,15 @@ import { hasMarks } from "../lib/font/stretchMarks.js"
 import { layerShade } from "../lib/font/flatSheet.js"
 import { lineLayout } from "../lib/geometry/layout.js"
 import { parsedSheet } from "../lib/font/editor/sheet.js"
+import { fontAlternates } from "../lib/font/alternates.js"
 
 const METRICS = ["spaceWidth", "terminatorSpace", "terminatorSpaceWidth", "forcedTerminators", "border", "characterSpacing"]
 let unkerned = null
 
 export function unkernedFont(font) {
   const { glyphs, capHeight, layers } = parsedSheet(font)
-  if (unkerned?.glyphs !== glyphs || METRICS.some(key => unkerned[key] !== font[key])) unkerned = { glyphs, capHeight, layers, multicase: font.letterCase === "both", ...Object.fromEntries(METRICS.map(key => [key, font[key]])) }
+  const multicase = font.letterCase === "both"
+  if (unkerned?.glyphs !== glyphs || METRICS.some(key => unkerned[key] !== font[key])) unkerned = { glyphs, capHeight, layers, multicase, alternates: fontAlternates({ multicase }, glyphs).alternates, ...Object.fromEntries(METRICS.map(key => [key, font[key]])) }
   return unkerned
 }
 
@@ -20,7 +22,7 @@ export function previewFont(font) {
 export function drawText(canvas, parsed, text, { maxWidth, maxHeight, maxScale = 8, terminators = false, raw = false, stretch = 1 }) {
   const grow = Math.round((stretch - 1) * parsed.capHeight)
   const marked = hasMarks(parsed)
-  const placed = lineLayout(parsed, [{ text, space: false, creeper: true }], { spacing: parsed.characterSpacing, terminators, raw }).map(item => grow && item.glyph.mask ? { ...item, glyph: stretched(item.glyph, item.glyph.char, [], grow, marked) } : item)
+  const placed = lineLayout(parsed, [{ text, space: false, alternates: {}, type: "top" }], { spacing: parsed.characterSpacing, terminators, raw }).map(item => grow && item.glyph.mask ? { ...item, glyph: stretched(item.glyph, item.glyph.char, [], grow, marked) } : item)
   const ctx = canvas.getContext("2d")
   const border = parsed.border
   if (!placed.length) {

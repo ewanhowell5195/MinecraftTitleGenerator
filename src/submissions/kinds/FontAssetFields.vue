@@ -10,7 +10,7 @@
   import { fontFolder } from "#lib/font/catalog.js"
   import { DEFAULT_FONT, fontFaces } from "#lib/settings/defaults.js"
   import { FACE_PANELS, overlayLayer } from "#lib/settings/textureDefaults.js"
-  import { DEFAULT_OVERLAY_LIMIT, fontLayerCount, fontOwners, overlayChoices, texturesList } from "#lib/submissions/kinds/fontAsset.js"
+  import { DEFAULT_OVERLAY_LIMIT, fontLayerCount, overlayChoices, texturesList } from "#lib/submissions/kinds/fontAsset.js"
   import { submissionContext } from "#lib/submissions/kinds/index.js"
   import { DEFAULT_ROLES, SUBMISSION_LIMITS, pngProblem, pngSize } from "#lib/submissions/submissions.js"
   import { detectFont } from "./detectFont.js"
@@ -33,7 +33,7 @@
 
   const emit = defineEmits(["update:target", "update:details", "problem"])
 
-  const owners = computed(() => fontOwners(props.fonts))
+  const owners = computed(() => props.fonts)
   const options = computed(() => popularFontOptions(owners.value, props.fonts))
   const entry = computed(() => props.fonts.find(font => font.id === props.target))
   const template = computed(() => entry.value ? `/${fontFolder(entry.value)}/textures/flat.png` : null)

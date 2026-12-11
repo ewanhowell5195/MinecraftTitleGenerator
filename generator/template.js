@@ -14,8 +14,7 @@ if (!Number.isInteger(density) || density < 1) throw new Error("--density must b
 const list = publishedFonts()
 const entry = list.find(font => font.id === id)
 if (!entry) throw new Error(`no font with id ${id}`)
-if (entry.inherits) throw new Error(`${id} keeps its characters in ${entry.variant}'s sheet, make the template for ${entry.variant} instead`)
-const { folder, cells, capHeight, layers } = readMask(entry, list)
+const { folder, cells, capHeight, layers } = readMask(entry)
 const depth = defaultDepth(entry)
 const { sheet, layout, width, height } = flatSheet(cells, capHeight, depth, density, layers, entry.layerDepth === "independent")
 

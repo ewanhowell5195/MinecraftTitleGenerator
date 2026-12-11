@@ -8,12 +8,12 @@
   import Segments from "#c/Segments.vue"
   import UploadField from "#c/UploadField.vue"
   import { fetched } from "#lib/core/api.js"
-  import { fontFolder, fullName, sheetOwner } from "#lib/font/catalog.js"
+  import { fontFolder, fullName } from "#lib/font/catalog.js"
   import { texturesList } from "#lib/submissions/kinds/fontAsset.js"
   import { submissionContext } from "#lib/submissions/kinds/index.js"
   import { DEFAULT_FONT } from "#lib/settings/defaults.js"
   import { DEFAULT_STRIPS } from "#lib/font/strips.js"
-  import { STRIP_LIMITS, heightList, setIdOf, setIds, setName, setUsers, sharedHeights, stripOwners, stripSnap, stripTarget, targetRows } from "#lib/submissions/kinds/stripFit.js"
+  import { STRIP_LIMITS, heightList, setIdOf, setIds, setName, setUsers, sharedHeights, stripSnap, stripTarget, targetRows } from "#lib/submissions/kinds/stripFit.js"
   import { SUBMISSION_LIMITS, pngProblem } from "#lib/submissions/submissions.js"
   import { submissionExtraUrl } from "#lib/submissions/submissionsApi.js"
   import { pickedFile } from "../files.js"
@@ -45,7 +45,7 @@
   const emit = defineEmits(["update:target", "update:details", "update:files", "preview"])
 
   const ctx = props.context ?? submissionContext(props.fonts, path => fetched(path, path))
-  const owners = computed(() => stripOwners(props.fonts))
+  const owners = computed(() => props.fonts)
   const sets = computed(() => setIds(props.fonts))
   const chosen = computed(() => stripTarget(props.target))
   const forDefault = computed(() => chosen.value.kind === "set" && chosen.value.id === DEFAULT_STRIPS)
@@ -125,8 +125,7 @@
   function fallback(kind) {
     if (kind === "new") return "new"
     if (kind === "set") return `set:${sets.value.includes(DEFAULT_SET) ? DEFAULT_SET : sets.value[0] ?? ""}`
-    const owner = props.fonts.find(item => item.id === props.defaultFont)
-    const wanted = owner ? sheetOwner(owner, props.fonts).id : DEFAULT_FONT
+    const wanted = props.fonts.some(item => item.id === props.defaultFont) ? props.defaultFont : DEFAULT_FONT
     return `font:${owners.value.find(item => item.id === wanted)?.id ?? owners.value.find(item => item.id === DEFAULT_FONT)?.id ?? owners.value[0]?.id ?? ""}`
   }
 
@@ -151,7 +150,7 @@
     else if (kind === "set" && !sets.value.includes(id)) emit("update:target", fallback("set"))
     else if (kind === "font" && !props.target.startsWith("font:")) {
       const entry = props.fonts.find(item => item.id === id)
-      emit("update:target", entry ? `font:${sheetOwner(entry, props.fonts).id}` : fallback("font"))
+      emit("update:target", entry ? `font:${entry.id}` : fallback("font"))
     } else if (kind === "font" && !owners.value.some(item => item.id === id)) emit("update:target", fallback("font"))
   }, { immediate: true })
 

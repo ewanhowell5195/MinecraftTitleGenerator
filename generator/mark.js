@@ -8,8 +8,7 @@ const check = has("--check")
 const list = publishedFonts()
 const entry = list.find(font => font.id === id)
 if (!entry) throw new Error(`no font with id ${id}`)
-if (entry.inherits) throw new Error(`${id} keeps its characters in ${entry.variant}'s font.png, mark ${entry.variant} instead`)
-const { file, png, cells, capHeight } = readMask(entry, list)
+const { file, png, cells, capHeight } = readMask(entry)
 const { stroke, block, marked, differences } = markSheet(png, cells, capHeight, { check, force: has("--force") })
 
 function ranges(rows) {

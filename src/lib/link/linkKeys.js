@@ -76,6 +76,22 @@ const STATE = {
     return Object.fromEntries(entries)
   }
 }
+const ALTERNATES = {
+  fits: value => isObject(value) && Object.values(value).every(on => typeof on === "boolean"),
+  write(out, value) {
+    const entries = Object.entries(value)
+    writeVarint(out, entries.length)
+    for (const [name, on] of entries) {
+      writeText(out, name)
+      writeVarint(out, on ? 1 : 0)
+    }
+  },
+  read(reader) {
+    const entries = []
+    for (let count = readVarint(reader); count > 0; count--) entries.push([readText(reader), readVarint(reader) === 1])
+    return Object.fromEntries(entries)
+  }
+}
 const GOOGLE_FONT = {
   fits: isGoogleFont,
   write(out, value) {
@@ -311,7 +327,8 @@ const KEYS = [
   ["sideMix", GRADIENT_MIX],
   ["edgeMix", GRADIENT_MIX],
   ["spaceWidth", NUMBER],
-  ["terminatorSpace", NUMBER]
+  ["terminatorSpace", NUMBER],
+  ["alternates", ALTERNATES]
 ]
 
 const IDS = new Map(KEYS.map(([key], index) => [key, index + 1]))

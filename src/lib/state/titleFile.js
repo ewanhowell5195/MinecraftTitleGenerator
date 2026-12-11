@@ -40,7 +40,7 @@ export async function untouchedTitle() {
   const fonts = await loadFontList()
   const entry = fonts.find(item => item.id === object.font)
   if (!entry) return false
-  const font = await loadFont(entry, fonts)
+  const font = await loadFont(entry)
   return hasDefaultSettings(object, editorTitle, await fontTextures(font.sheetFolder, font.strips), font)
 }
 

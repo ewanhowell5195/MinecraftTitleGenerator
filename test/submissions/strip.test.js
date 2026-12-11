@@ -99,8 +99,7 @@ describe("checking a strip", () => {
     assert.match((await checked("font:minecraft-five", {}, png(1, 92))).problems.file, /Minecraft Five have to be 19, 38, 76/)
   })
 
-  test("variants and bare font ids go to the font that owns the textures", async () => {
-    assert.equal((await checked("font:minecraft-ten-v2", {}, png(1, 92))).target, "font:minecraft-ten")
+  test("bare font ids go to that font", async () => {
     assert.equal((await checked("minecraft-five", {}, png(1, 76))).target, "font:minecraft-five")
     assert.match((await checked("set:nope", {}, png(1, 92))).problems.target, /strip type/)
     assert.match((await checked("font:nope", {}, png(1, 92))).problems.target, /font/)
@@ -274,7 +273,7 @@ describe("sending a strip", () => {
     assert.deepEqual(five.strips, ["soft-edge"])
     assert.deepEqual(fonts.find(font => font.id === "geo-squares").strips, ["minecraft-ten", "soft-edge"])
     const flat = flattenFonts(fonts)
-    assert.deepEqual(flat.filter(font => stripsOf(font, flat).some(item => stripUse(item).id === "soft-edge")).map(font => font.id), ["minecraft-five", "geo-squares"])
+    assert.deepEqual(flat.filter(font => stripsOf(font).some(item => stripUse(item).id === "soft-edge")).map(font => font.id), ["minecraft-five", "geo-squares"])
     assert.equal(gh.pulls.get(1).title, "Pale Dawn strip in a new Soft Edge strip type")
   })
 
@@ -368,8 +367,8 @@ describe("the workflow step", () => {
 
   test("makes thumbnails for every font and PNG shape using a changed strip type", () => {
     const shapes = JSON.parse(fs.readFileSync("public/shapes/shapes.json", "utf8")).filter(shape => shape.kind === "png")
-    const users = published.concat(shapes).filter(font => stripsOf(font, published).some(item => stripUse(item).id === "minecraft-ten")).map(font => font.id)
-    assert.ok(users.includes("minecraft-ten-v2"))
+    const users = published.concat(shapes).filter(font => stripsOf(font).some(item => stripUse(item).id === "minecraft-ten")).map(font => font.id)
+    assert.ok(users.includes("minecraft-ten"))
     assert.ok(users.includes("minecraft-ten-blank"))
     assert.deepEqual(run([SET, "public/strips/minecraft-ten/textures/pale_dawn.png"]), users)
   })

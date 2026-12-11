@@ -88,7 +88,7 @@ export function useFontBrowser({ kind, current, search }) {
     if (key in samples) return
     samples[key] = undefined
     if (google) googlePreview(entry.font, text.value).then(() => (samples[key] = true), () => (samples[key] = false))
-    else fontSample(entry.font, host.library.fonts, text.value).then(url => (samples[key] = url), () => (samples[key] = false))
+    else fontSample(entry.font, text.value).then(url => (samples[key] = url), () => (samples[key] = false))
   }
 
   function toggleCategory(category, on) {

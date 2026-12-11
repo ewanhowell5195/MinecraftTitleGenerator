@@ -31,6 +31,7 @@ usePanelHost({
   current,
   currentWord,
   line: computed(() => selection.value[0]),
+  selection,
   layer,
   words,
   lineText,

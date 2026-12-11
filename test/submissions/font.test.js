@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, test } from "node:test"
 import { PNG } from "pngjs"
 import { publishedFonts, readMask } from "../../generator/fonts.js"
 import { prepare } from "../../generator/submissionSteps/font.js"
-import { flattenFonts, fontFolder, fullOrder, splitCells } from "#lib/font/catalog.js"
+import { flattenFonts, fontFolder, fullOrder } from "#lib/font/catalog.js"
+import { isAlternateKey } from "#lib/font/alternates.js"
 import { parseMask, solidMask } from "#lib/font/sheetParse.js"
 import { sheetLayout } from "#lib/font/sheet.js"
 import { addCharacters, setLetterCase } from "#lib/font/editor/characters.js"
@@ -39,10 +40,9 @@ const copies = new Map()
 function copyOf(id) {
   if (copies.has(id)) return copies.get(id)
   const entry = published.find(item => item.id === id)
-  const { png, cells } = readMask(entry, published)
+  const { png, cells } = readMask(entry)
   const zero = parseMask(png.data, png.width, png.height, cells.map(cell => cell.char).join(""), 0)
-  const { glyphs } = splitCells(entry, published, zero.list)
-  copies.set(id, fontFromPublished({ ...entry, name: entry.name ?? entry.id }, Object.values(glyphs), zero.capHeight))
+  copies.set(id, fontFromPublished({ ...entry, name: entry.name ?? entry.id }, zero.list.filter(cell => !isAlternateKey(cell.char)), zero.capHeight))
   return copies.get(id)
 }
 
@@ -206,9 +206,9 @@ describe("checking a font", () => {
   test("the editor's blank strip is as wide as the A and as tall as the font's strips", () => {
     for (const id of ["minecraft-ten", "minecraft-gui", "minecraft-wiki"]) {
       const entry = published.find(item => item.id === id)
-      const { png, cells } = readMask(entry, published)
+      const { png, cells } = readMask(entry)
       const zero = parseMask(png.data, png.width, png.height, cells.map(cell => cell.char).join(""), 0)
-      const font = fontFromPublished({ ...entry, name: entry.id }, Object.values(splitCells(entry, published, zero.list).glyphs), zero.capHeight, zero.layers)
+      const font = fontFromPublished({ ...entry, name: entry.id }, zero.list.filter(cell => !isAlternateKey(cell.char)), zero.capHeight, zero.layers)
       const strip = stripTexture(font)
       assert.equal(strip.height, ownFont(font).template.rows, id)
       assert.equal(strip.width, cells.find(cell => cell.char === "a").width, id)
@@ -222,7 +222,7 @@ describe("checking a font", () => {
   })
 
   test("variants have to be of a font that isn't a variant itself", async () => {
-    assert.match((await check({ target: "minecraft-ten-v2", bytes: f8thful })).problems.target, /Pick the font/)
+    assert.match((await check({ target: "minecraft-ten-cyrillic", bytes: f8thful })).problems.target, /Pick the font/)
   })
 
   test("bundled textures, overlays and strips are checked against the font's template", async () => {
@@ -350,8 +350,8 @@ function assertPublishable(root, id) {
   const entry = list.find(item => item.id === id)
   const folder = path.join(root, "public", fontFolder(entry))
   const png = readPngFile(path.join(folder, "font.png"))
-  const { list: cells, capHeight } = parseMask(png.data, png.width, png.height, fullOrder(entry, list), defaultBorder("top", entry))
-  assert.equal(cells.length, Array.from(fullOrder(entry, list)).length)
+  const { list: cells, capHeight } = parseMask(png.data, png.width, png.height, fullOrder(entry), defaultBorder("top", entry))
+  assert.equal(cells.length, Array.from(fullOrder(entry)).length)
   const flat = readPngFile(path.join(folder, "textures/flat.png"))
   for (const [glyph, at] of sheetLayout(cells, capHeight, defaultDepth(entry))) assert.deepEqual(solidMask(flat.data, flat.width, 1, at.x, at.top, glyph.width, glyph.height), glyph.mask, `${id} ${glyph.char}`)
   return { entry, list, folder, png, flat }

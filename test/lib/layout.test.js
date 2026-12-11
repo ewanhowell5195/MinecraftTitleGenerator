@@ -149,29 +149,39 @@ describe("layout text normalising", () => {
   })
 })
 
-describe("creeper face", () => {
-  const font = fontOf("abn" + SMILE)
+describe("alternate characters", () => {
+  const CREEPER = { name: "Creeper A", char: "a", key: SMILE, default: ["top"] }
+  const ALT_N = { name: "Version 2 N", char: "n", key: "\u{F0000}", default: [] }
+  const font = { ...fontOf("abn" + SMILE + "\u{F0000}"), alternates: [CREEPER, ALT_N] }
 
-  test("turns every a in a word into the creeper face", () => {
-    assert.deepEqual(charsOf(lineLayout(font, [{ text: "banAna", space: false, creeper: true }], {})), ["b", SMILE, "n", SMILE, "n", SMILE])
+  function word(text, alternates, type = "top") {
+    return { text, space: false, alternates, type }
+  }
+
+  test("turns every a into the creeper face on a top line", () => {
+    assert.deepEqual(charsOf(lineLayout(font, [word("banAna", {})], {})), ["b", SMILE, "n", SMILE, "n", SMILE])
   })
 
-  test("a capital A is a plain a when it is off", () => {
-    assert.deepEqual(charsOf(lineLayout(font, [{ text: "banAna", space: false, creeper: false }], {})), ["b", "a", "n", "a", "n", "a"])
+  test("leaves the a alone on a line type it isn't on for", () => {
+    assert.deepEqual(charsOf(lineLayout(font, [word("banAna", {}, "bottom")], {})), ["b", "a", "n", "a", "n", "a"])
+  })
+
+  test("follows the word's own choices over the defaults", () => {
+    assert.deepEqual(charsOf(lineLayout(font, [word("banana", { "Creeper A": false, "Version 2 N": true })], {})), ["b", "a", "\u{F0000}", "a", "\u{F0000}", "a"])
   })
 
   test("is set for each word", () => {
-    assert.deepEqual(charsOf(lineLayout(font, [{ text: "ba", space: false, creeper: true }, { text: "na", space: false, creeper: false }], {})), ["b", SMILE, "n", "a"])
+    assert.deepEqual(charsOf(lineLayout(font, [word("ba", {}), word("na", { "Creeper A": false })], {})), ["b", SMILE, "n", "a"])
   })
 
-  test("leaves the a alone when the font has no creeper face", () => {
-    assert.deepEqual(charsOf(lineLayout(fontOf("ab"), [{ text: "ba", space: false, creeper: true }], {})), ["b", "a"])
+  test("leaves text alone for a font without alternates", () => {
+    assert.deepEqual(charsOf(lineLayout(fontOf("ab"), [word("ba", {})], {})), ["b", "a"])
   })
 
-  test("a font with both cases keeps the typed case and only gives a capital A the face", () => {
-    const cased = { ...fontOf("AaBb" + SMILE), multicase: true }
-    assert.deepEqual(charsOf(lineLayout(cased, [{ text: "BaAb", space: false, creeper: true }], {})), ["B", "a", SMILE, "b"])
-    assert.deepEqual(charsOf(lineLayout(cased, [{ text: "BaAb", space: false, creeper: false }], {})), ["B", "a", "A", "b"])
+  test("a font with both cases keeps the typed case and only swaps the alternate's own character", () => {
+    const cased = { ...fontOf("AaBb" + SMILE), multicase: true, alternates: [{ ...CREEPER, char: "A" }] }
+    assert.deepEqual(charsOf(lineLayout(cased, [word("BaAb", {})], {})), ["B", "a", SMILE, "b"])
+    assert.deepEqual(charsOf(lineLayout(cased, [word("BaAb", { "Creeper A": false })], {})), ["B", "a", "A", "b"])
   })
 })
 

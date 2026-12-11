@@ -37,6 +37,19 @@ describe("camera in links", () => {
   })
 })
 
+describe("alternates in links", () => {
+  test("round trips each line's and word's alternate choices", () => {
+    const lines = [{ text: "banana", alternates: { "Creeper A": false, "Version 2 N": true } }, { words: [{ text: "a", alternates: {} }, { text: "b", alternates: { "Version 2 &": true } }] }]
+    assert.deepEqual(decodeTitle(encodeTitle({ version: FILE_VERSION, lines }).code).lines, lines)
+    assert.equal(unknownSetting(lines), null)
+  })
+
+  test("an old link's creeper face reads the same as the Creeper A alternate", () => {
+    const old = encodeTitle({ version: 10, lines: [{ text: "a", creeperFace: false }] }).code
+    assert.equal(titleBody(old), encodeTitle({ version: FILE_VERSION, lines: [{ text: "a", alternates: { "Creeper A": false } }] }).code.slice(1))
+  })
+})
+
 describe("twist in links", () => {
   test("round trips the twist centres", () => {
     const lines = [{ twistRibbon: 30, twistRibbonCentre: 25, twistRibbonMirror: true, twistDoor: -10, twistDoorCentre: 100 }]
