@@ -1,4 +1,4 @@
-import { MULTICASE_CHARACTERS } from "./editor/characters.js"
+import { MULTICASE_CHARACTERS, bothCases, extrasOf } from "./editor/characters.js"
 import { DEFAULT_SPACE_WIDTH } from "./editor/defaults.js"
 import { fontFromShapes } from "./editor/import.js"
 import { flatten, glyphFor, gridRows, gridShift, lineUnits, pixelGrid, rasterise } from "./fontOutline.js"
@@ -53,17 +53,22 @@ function scaled(source, { height = 40, density = 1 }) {
   const scale = unit ? block / unit : Math.max(1, Math.round(height / square)) / units
   const capHeight = Math.round(units * scale) * square
   if (!Number.isFinite(scale) || capHeight < 1) throw new Error("this font has no usable cap height")
-  const placed = []
-  function placedAt(index) {
-    const glyph = glyphs[index]
-    if (!glyph) return null
-    if (!placed[index]) {
-      const shift = gridShift(glyph, unit, scale)
-      placed[index] = { shift, shape: rasterise(glyph, scale, shift, base) }
-    }
-    return placed[index]
+  const looked = new Map(MULTICASE_CHARACTERS.map((char, index) => [char, glyphs[index]]))
+  const placed = new Map()
+  function glyphOf(char) {
+    if (!looked.has(char)) looked.set(char, glyphFor(source, char))
+    return looked.get(char)
   }
-  const found = { glyphs, unit, block, scale, square, capHeight, base, placedAt }
+  function placedOf(char) {
+    const glyph = glyphOf(char)
+    if (!glyph) return null
+    if (!placed.has(char)) {
+      const shift = gridShift(glyph, unit, scale)
+      placed.set(char, { shift, shape: rasterise(glyph, scale, shift, base) })
+    }
+    return placed.get(char)
+  }
+  const found = { unit, block, scale, square, capHeight, base, glyphOf, placedOf }
   known.set(key, found)
   return found
 }
@@ -126,32 +131,41 @@ export function outlineShape(source, char, options = {}) {
   return shape ? { shape: enlarged(shape, square), capHeight } : null
 }
 
-export function meshOutlines(source, options = {}) {
-  const { glyphs, scale, square, base, placedAt } = scaled(source, options)
-  return Object.fromEntries(MULTICASE_CHARACTERS.flatMap((char, index) => {
-    const placed = placedAt(index)
+function charactersFor(glyphOf, extras) {
+  const found = Array.from(extras).filter(char => bothCases([char]).some(glyphOf))
+  return MULTICASE_CHARACTERS.concat(bothCases(found))
+}
+
+export function meshOutlines(source, options = {}, extras = "") {
+  const { scale, square, base, glyphOf, placedOf } = scaled(source, options)
+  return Object.fromEntries(charactersFor(glyphOf, extras).flatMap(char => {
+    const placed = placedOf(char)
     if (!placed?.shape) return []
     const { shift, shape } = placed
-    return [[char, flatten(glyphs[index], MESH_STEP / scale).map(points => points.map(([x, y]) => [((x + shift) * scale - shape.left) * square, (y - base) * scale * square]))]]
+    return [[char, flatten(glyphOf(char), MESH_STEP / scale).map(points => points.map(([x, y]) => [((x + shift) * scale - shape.left) * square, (y - base) * scale * square]))]]
   }))
 }
 
-export function fontFromOutlines(source, options = {}) {
-  const { glyphs, block, scale, square, capHeight, placedAt } = scaled(source, options)
-  const shapes = new Map(MULTICASE_CHARACTERS.map((char, index) => [char, glyphs[index] ? enlarged(placedAt(index).shape, square) : null]))
+export function fontFromOutlines(source, options = {}, extras = "") {
+  const { block, scale, square, capHeight, glyphOf, placedOf } = scaled(source, options)
+  const chars = charactersFor(glyphOf, extras)
+  const shapes = new Map(chars.map(char => [char, glyphOf(char) ? enlarged(placedOf(char).shape, square) : null]))
   const space = source.charToGlyph(" ")
   const spaceWidth = space && space.index !== 0 ? Math.round(space.advanceWidth * scale) * square : Math.round(capHeight / 4) || DEFAULT_SPACE_WIDTH
-  const font = fontFromShapes(shapes, { name: englishName(source, "fullName") || "Imported Font", authors: englishName(source, "designer"), capHeight, grid: block, spaceWidth })
-  return { ...font, kerning: fontKerning(source, glyphs, scale, square) }
+  const sizedBy = new Map(MULTICASE_CHARACTERS.map(char => [char, shapes.get(char)]))
+  const font = fontFromShapes(shapes, { name: englishName(source, "fullName") || "Imported Font", authors: englishName(source, "designer"), capHeight, grid: block, spaceWidth, sizedBy })
+  return { ...font, extras: extrasOf(chars), kerning: fontKerning(source, chars, glyphOf, scale, square) }
 }
 
-function fontKerning(source, glyphs, scale, square) {
+function fontKerning(source, chars, glyphOf, scale, square) {
   const kerning = {}
-  for (const [first, before] of glyphs.entries()) {
+  for (const first of chars) {
+    const before = glyphOf(first)
     if (!before) continue
-    for (const [second, after] of glyphs.entries()) {
+    for (const second of chars) {
+      const after = glyphOf(second)
       const amount = after && -Math.round(source.getKerningValue(before, after) * scale) * square
-      if (amount) kerning[MULTICASE_CHARACTERS[first] + MULTICASE_CHARACTERS[second]] = amount
+      if (amount) kerning[first + second] = amount
     }
   }
   return kerning

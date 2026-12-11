@@ -12,6 +12,8 @@ import { stripRows } from "./strips.js"
 import { keyed } from "../core/keyed.js"
 import { pngUrl, serveFile } from "../core/virtualFiles.js"
 import { platform } from "../core/platform.js"
+import { bothCases, extrasOf } from "./editor/characters.js"
+import { normalise } from "../geometry/layout.js"
 
 const OVERLAY_BASE = "#404040"
 export const PREVIEW_DETAIL = 3
@@ -20,6 +22,8 @@ const built = new Map()
 const thumbnails = keyed()
 const drawing = new Map()
 const undrawn = new Map()
+const asked = new Map()
+const DRAWABLE = /^[^\s\p{M}\p{C}]$/u
 
 export function customFontKind(fileName) {
   return KINDS.find(([, pattern]) => pattern.test(fileName))?.[0] ?? null
@@ -59,13 +63,34 @@ export function customThumbnails(fontId) {
   return thumbnailsOf(fontId) ?? Promise.resolve({})
 }
 
-export function customFontEntry(source) {
+function extraCharacters(source, text) {
+  const before = asked.get(customFontId(source)) ?? ""
+  if (source.kind !== "outline" || !text) return before
+  const added = extrasOf(Array.from(normalise(text.normalize("NFC"), true)).filter(char => DRAWABLE.test(char)))
+  return Array.from(new Set(Array.from(before).concat(added))).sort((a, b) => a.codePointAt(0) - b.codePointAt(0)).join("")
+}
+
+export function needsCharacters(source, text) {
+  return extraCharacters(source, text) !== (asked.get(customFontId(source)) ?? "")
+}
+
+export function customFontEntry(source, text = "") {
   const id = customFontId(source)
-  if (!built.has(id)) built.set(id, build(id, source).catch(err => {
-    built.delete(id)
+  const before = asked.get(id) ?? ""
+  const extras = extraCharacters(source, text)
+  if (built.has(id) && extras === before) return built.get(id)
+  const previous = built.get(id)
+  const building = build(id, source, extras).catch(err => {
+    if (built.get(id) === building) {
+      if (previous) built.set(id, previous)
+      else built.delete(id)
+      asked.set(id, before)
+    }
     throw err
-  }))
-  return built.get(id)
+  })
+  asked.set(id, extras)
+  built.set(id, building)
+  return building
 }
 
 async function pixels(url) {
@@ -73,7 +98,7 @@ async function pixels(url) {
   return { data: pixelsOf(image), width: image.width, height: image.height }
 }
 
-async function editorFont({ kind, data, google, style, height, mesh, density }) {
+async function editorFont({ kind, data, google, style, height, mesh, density }, extras = "") {
   if (kind === "json") {
     const { fontFromFiles, parseFontJson } = await import("./editor/import.js")
     const json = parseFontJson(await (await fetch(data)).text())
@@ -97,10 +122,10 @@ async function editorFont({ kind, data, google, style, height, mesh, density }) 
   }
   const { atVariation, fontFromOutlines, meshOutlines, parseFontFile } = await import("./fontImport.js")
   const { googleFontBytes, styleParts } = await import("./googleFonts.js")
-  const parsed = await parseFontFile(google ? await googleFontBytes({ family: google, style }) : await (await fetch(data)).arrayBuffer())
+  const parsed = await parseFontFile(google ? await googleFontBytes({ family: google, style }, bothCases(Array.from(extras)).join("")) : await (await fetch(data)).arrayBuffer())
   const source = google && parsed.tables.fvar ? atVariation(parsed, { wght: styleParts(style).weight }) : parsed
   const options = { height, density: squareSize({ kind, mesh, density }) }
-  return { font: fontFromOutlines(source, options), outlines: meshOutlines(source, options), mesh }
+  return { font: fontFromOutlines(source, options, extras), outlines: meshOutlines(source, options, extras), mesh }
 }
 
 export async function silhouetteMesh(data) {
@@ -169,23 +194,23 @@ async function silhouetteTexture(font, entry, sample) {
   return { ...samplePixels(list, capHeight, defaultDepth(entry), sample), scale: sample.scale }
 }
 
-async function build(id, source) {
+async function build(id, source, extras) {
   const [{ buildSheet }, { exportJson, flatTexture }] = await Promise.all([import("./editor/sheet.js"), import("./editor/export.js")])
-  const { font, outlines, mesh, sample } = await editorFont(source)
-  const { editor, ...entry } = { ...exportJson(font, ""), id, name: font.name || "Custom font", ...(source.strips?.length && { strips: source.strips }) }
+  const { font, outlines, mesh, sample } = await editorFont(source, extras)
+  const folder = extras ? `${fontFolder({ id })}/${hash(extras)}` : fontFolder({ id })
+  const { editor, ...entry } = { ...exportJson(font, ""), id, name: font.name || "Custom font", ...(source.strips?.length && { strips: source.strips }), ...(extras && { folder }) }
   entry.kerning = kerningPairs(entry.kerning, id)
   if (outlines) entry.outlines = outlines
   if (mesh) {
     const tools = await import("./meshGlyphs.js")
     entry.mesh = { glyphs: tools.glyphMeshes(outlines), tools }
   }
-  const folder = fontFolder({ id })
   serveFile(`${folder}/font.png`, pngUrl(buildSheet(font)))
   serveFile(`${folder}/textures/flat.png`, pngUrl(flatTexture(font, mesh ? "all" : outlines ? "strips" : null)))
   const own = sample ? "image" : "flat"
   const painted = sample ? await silhouetteTexture(font, entry, sample) : null
   if (painted) serveFile(`${folder}/textures/image.png`, pngUrl(painted))
   serveFile(`${folder}/textures.json`, painted ? { ...IMPORTED_TEXTURES, primary: own, secondary: own, textures: { image: { border: "#000000", ...(painted.scale > 1 && { density: painted.scale }) }, ...IMPORTED_TEXTURES.textures } } : IMPORTED_TEXTURES)
-  undrawn.set(id, () => drawThumbnails(font, folder, entry))
+  if (!drawing.has(id)) undrawn.set(id, () => drawThumbnails(font, folder, entry))
   return entry
 }

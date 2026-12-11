@@ -12,7 +12,7 @@ import { glyphOf, isBlank } from "#lib/font/editor/glyph.js"
 import { fontFromFiles, fontFromPublished, parseFontJson } from "#lib/font/editor/import.js"
 import { resizeFont, squaresOf } from "#lib/font/editor/sizes.js"
 import { asciiRows, fontFromAscii } from "#lib/font/asciiImport.js"
-import { fontFromOutlines, parseFontFile, suggestedSize } from "#lib/font/fontImport.js"
+import { fontFromOutlines, meshOutlines, parseFontFile, suggestedSize } from "#lib/font/fontImport.js"
 import { templateGlyphs, withTemplateGlyphs } from "#src/fontEditor/template.js"
 import { gridShift, lineUnits, rasterise } from "#lib/font/fontOutline.js"
 import { drawn, sheetOf } from "../helpers/fontEditor.js"
@@ -98,6 +98,28 @@ describe("importing a font file", () => {
   test("the result builds a sheet the real parser reads", async () => {
     const font = fontFromOutlines(await testFont(), { height: 21 })
     assert.equal(sheetOf(font).capHeight, 21)
+  })
+
+  test("extra characters the file has are built in both cases, the ones it lacks are left out", async () => {
+    const font = fontFromOutlines(await testFont("ABHá→"), { height: 21 }, "á→ñ")
+    assert.deepEqual(font.extras, ["á", "→"])
+    assert.ok(!isBlank(glyphOf(font, "á")) && !isBlank(glyphOf(font, "→")))
+    assert.ok(isBlank(glyphOf(font, "Á")))
+    assert.equal(font.glyphs["ñ"], undefined)
+    assert.ok(exportJson(font, "").order.endsWith("Áá→"))
+    assert.deepEqual(sheetOf(font).list.filter(cell => ["á", "→"].includes(cell.char)).map(cell => cell.char), ["á", "→"])
+  })
+
+  test("extra characters leave the rest of the font as it was", async () => {
+    const plain = fontFromOutlines(await testFont("ABH→"), { height: 21 })
+    const extended = fontFromOutlines(await testFont("ABH→"), { height: 21 }, "→")
+    assert.deepEqual([extended.width, extended.height, extended.glyphs.a.rows, extended.glyphs.z], [plain.width, plain.height, plain.glyphs.a.rows, plain.glyphs.z])
+  })
+
+  test("smooth outlines include the extra characters", async () => {
+    const source = await testFont("ABH→")
+    assert.ok(meshOutlines(source, { height: 21 }, "→")["→"])
+    assert.equal(meshOutlines(source, { height: 21 })["→"], undefined)
   })
 
   function pixelArtFont(letters, { rows, nudge = 0 }) {

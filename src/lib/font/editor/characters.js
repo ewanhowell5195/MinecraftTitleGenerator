@@ -70,7 +70,11 @@ export function charactersOf(font) {
   return (font.creeper ? [CREEPER] : []).concat(withCases(font, requiredOf(font)), withCases(font, font.extras), font.defineSpace ? [SPACE_CHAR] : [])
 }
 
-export const MULTICASE_CHARACTERS = withCases({ letterCase: "both" }, REQUIRED_CHARACTERS)
+export function bothCases(list) {
+  return withCases({ letterCase: "both" }, list)
+}
+
+export const MULTICASE_CHARACTERS = bothCases(REQUIRED_CHARACTERS)
 
 export function isOptional(char) {
   return !REQUIRED_CHARACTERS.includes(canonical(char))

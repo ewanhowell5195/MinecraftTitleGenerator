@@ -5,7 +5,7 @@ import { shapeLine } from "../lib/geometry/shapedLine.js"
 import { arcAssets } from "../lib/texture/arcTextures.js"
 import { buildOutline, buildText } from "../lib/geometry/build.js"
 import { textureLimit } from "../lib/texture/canvas.js"
-import { customFontEntry, customFontId } from "../lib/font/customFonts.js"
+import { customFontEntry, customFontId, needsCharacters } from "../lib/font/customFonts.js"
 import { EulaDeclined } from "../lib/minecraft/eula.js"
 import { withDraftShadows, withFinalShadows } from "../lib/texture/overlays/shadows.js"
 import { CUSTOM_SHAPE, SILHOUETTE_TEXT, shapeOf } from "../lib/geometry/shapes.js"
@@ -107,6 +107,7 @@ export default {
     const lineScale = computed(() => twists.value.twist || twists.value.wordTwist ? TYPE_SCALES[object.type].map((axis, index) => axis * meshScale.value[index]) : null)
 
     const members = computed(() => wordsOf(object, props.title))
+    const lineText = computed(() => members.value.filter(other => other.shape === null).map(other => other.text).join(""))
 
     function wordShape(other) {
       return {
@@ -472,7 +473,7 @@ export default {
       const customShape = object.shape === CUSTOM_SHAPE
       if (customShape && !object.customFont) throw new Error("this custom shape has no PNG")
       const shape = object.shape === null || customShape ? null : shapeOf(props.shapes, object.shape)
-      const custom = !shape && isCustomFont(id) && object.customFont ? await customFontEntry(object.customFont) : null
+      const custom = !shape && isCustomFont(id) && object.customFont ? await customFontEntry(object.customFont, lineText.value) : null
       if (token !== fontRequest) return
       const fonts = shape ? [] : custom ? props.fonts.concat(custom) : props.fonts
       const data = shape ?? custom ?? props.fonts.find(entry => entry.id === id) ?? props.fonts[0]
@@ -501,18 +502,26 @@ export default {
       return object.customFont ? customFontId(object.customFont) : CUSTOM_SHAPE
     })
 
+    function load(id) {
+      const loading = pick(id)
+      const token = fontRequest
+      loading.catch(err => {
+        if (token === fontRequest) fontError.value = err.message
+      })
+    }
+
     watch(wanted, id => {
       if (font.value?.id === id) {
         fontRequest++
         fontError.value = null
         return
       }
-      const loading = pick(id)
-      const token = fontRequest
-      loading.catch(err => {
-        if (token === fontRequest) fontError.value = err.message
-      })
+      load(id)
     }, { immediate: true })
+
+    watch(lineText, text => {
+      if (object.shape === null && isCustomFont(wanted.value) && object.customFont && needsCharacters(object.customFont, text)) load(wanted.value)
+    })
 
     usePublished(object, props.title, {
       size,

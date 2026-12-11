@@ -99,14 +99,15 @@ export function googlePreview(font, text = PREVIEW_TEXT) {
   return previews.get(key)
 }
 
-export async function googleFontUrl(font) {
-  const css = await (await fetched(`${STYLESHEET}?${familyQuery(font)}&text=${TEXT}`, `${font.family} from Google Fonts`, platform.fontUserAgent && { headers: { "User-Agent": platform.fontUserAgent } })).text()
+export async function googleFontUrl(font, extras = "") {
+  const css = await (await fetched(`${STYLESHEET}?${familyQuery(font)}&text=${TEXT}${encodeURIComponent(extras)}`, `${font.family} from Google Fonts`, platform.fontUserAgent && { headers: { "User-Agent": platform.fontUserAgent } })).text()
   const url = css.match(FILE)?.[1]
   if (!url) throw new Error(`Google Fonts has no file for ${font.family}`)
   return url
 }
 
-export async function googleFontBytes(font) {
+export async function googleFontBytes(font, extras = "") {
   if (!FAMILY.test(font.family) || !STYLE.test(font.style)) throw new Error(`${font.family} isn't a Google font`)
-  return platform.cachedFont(`${font.family} ${font.style}`, async () => (await fetched(await googleFontUrl(font), font.family)).arrayBuffer())
+  const codes = Array.from(extras, char => char.codePointAt(0).toString(16))
+  return platform.cachedFont([font.family, font.style].concat(codes.length ? [codes.join("-")] : []).join(" "), async () => (await fetched(await googleFontUrl(font, extras), font.family)).arrayBuffer())
 }

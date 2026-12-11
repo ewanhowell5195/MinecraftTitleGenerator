@@ -149,8 +149,8 @@ function glyphFromShape(shape, height, fallbackWidth) {
   return { width: shape.width, above, below, stretch: [], rows: rowsOf(shape.width, above + height + below, ink) }
 }
 
-export function fontFromShapes(shapes, { name, authors = [], capHeight, grid = null, spaceWidth, letterCase = "both" }) {
-  const fallback = usualWidth(Array.from(shapes.values()).filter(Boolean).map(shape => shape.width), Math.max(1, Math.round(capHeight / 2)))
+export function fontFromShapes(shapes, { name, authors = [], capHeight, grid = null, spaceWidth, letterCase = "both", sizedBy = shapes }) {
+  const fallback = usualWidth(Array.from(sizedBy.values()).filter(Boolean).map(shape => shape.width), Math.max(1, Math.round(capHeight / 2)))
   const glyphs = Object.fromEntries(Array.from(shapes, ([char, shape]) => {
     const glyph = glyphFromShape(shape, capHeight, fallback)
     return [char, glyph.width === fallback ? { ...glyph, width: null } : glyph]

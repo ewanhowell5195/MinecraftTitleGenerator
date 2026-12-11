@@ -28,13 +28,14 @@ export function forgetFont(id) {
 }
 
 export function loadFont(data, list) {
-  if (!loaded.has(data.id)) {
-    loaded.set(data.id, readFont(data, list).catch(err => {
-      loaded.delete(data.id)
+  const key = data.folder ? `${data.id} ${data.folder}` : data.id
+  if (!loaded.has(key)) {
+    loaded.set(key, readFont(data, list).catch(err => {
+      loaded.delete(key)
       throw err
     }))
   }
-  return loaded.get(data.id)
+  return loaded.get(key)
 }
 
 async function readFont(data, list) {
