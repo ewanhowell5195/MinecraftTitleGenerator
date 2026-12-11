@@ -10,17 +10,55 @@
       "16": ["//", "\\\\"]
     },
     "alternates": [
-      { "name": "Creeper A", "char": "a", "glyph": "😳", "default": ["top"] },
-      { "name": "Version 2 C", "char": "c" },
-      { "name": "Version 2 E", "char": "e" },
-      { "name": "Version 2 F", "char": "f" },
-      { "name": "Version 2 N", "char": "n" },
-      { "name": "Version 2 3", "char": "3" },
-      { "name": "Version 2 4", "char": "4" },
-      { "name": "Version 2 &", "char": "&", "kerning": { "8": ["&t"] } },
-      { "name": "Version 2 ?", "char": "?" },
-      { "name": "Version 2 -", "char": "-" },
-      { "name": "Version 2 _", "char": "_" }
+      {
+        "name": "Creeper A",
+        "char": "a",
+        "glyph": "😳",
+        "default": ["top"]
+      },
+      {
+        "name": "Version 2 C",
+        "char": "c"
+      },
+      {
+        "name": "Version 2 E",
+        "char": "e"
+      },
+      {
+        "name": "Version 2 F",
+        "char": "f"
+      },
+      {
+        "name": "Version 2 N",
+        "char": "n"
+      },
+      {
+        "name": "Version 2 3",
+        "char": "3"
+      },
+      {
+        "name": "Version 2 4",
+        "char": "4"
+      },
+      {
+        "name": "Version 2 &",
+        "char": "&",
+        "kerning": {
+          "8": ["&t"]
+        }
+      },
+      {
+        "name": "Version 2 ?",
+        "char": "?"
+      },
+      {
+        "name": "Version 2 -",
+        "char": "-"
+      },
+      {
+        "name": "Version 2 _",
+        "char": "_"
+      }
     ],
     "variants": [
       {
@@ -41,7 +79,12 @@
         "terminatorSpace": true,
         "order": "abcdefghijklmnopqrstuvwxyz0123456789&#()[]{}/\\?!.:-😩'+=<>%^*~,;_$£€@┫┣ŧ",
         "alternates": [
-          { "name": "Creeper A", "char": "a", "glyph": "ŧ", "default": ["top"] }
+          {
+            "name": "Creeper A",
+            "char": "a",
+            "glyph": "ŧ",
+            "default": ["top"]
+          }
         ],
         "kerning": {
           "2": ["?4", "?l", "}/", "}\\", "/{", "/£", "/€", "/i", "/l", "\\{", "\\€", "\\7", "£?", "£\\", "4?", "4\\", "e/", "e\\", "f/", "f\\", "j/", "m/", "r?", "r\\", "s/", "_{", "_&", "_#", "_7", "_i", "-'", "-k", "-l", "-u", ",{", ",€", ",7", ".{", ".€", ".7", "'4", "'l", "}_", "},", "}.", "}'", "}^", "}~", "@?", "@'", "@\\", "@^", "@~", "*l", "*u", "#_", "^{", "^£", "^€", "^i", "^l", "+'", "+k", "+l", "+u", ">k", ">l", ">u", "~{", "~<", "~£", "~€", "~i", "~j", "~l", "😩4", "😩l", "£-", "£'", "£*", "£^", "£+", "£<", "£~", "£😩", "4_", "4'", "4^", "4~", "4😩", "d_", "e_", "e,", "e.", "e'", "e^", "e~", "f_", "f,", "f.", "f'", "f^", "f~", "g'", "j_", "j,", "j.", "m_", "m,", "m.", "r'", "r^", "r~", "s_", "s,", "s.", "s'", "w-", "w*", "w+", "w<"],
@@ -64,6 +107,11 @@
         "terminatorSpace": true,
         "order": "0123456789&()?!.:-%~,┫┣あいうえおかゟがきぎくぐけげこごさざしじぬになどとでてづつぢちただぞそぜせずすねむのめはもやばぱゆひよびぴりらるふぶれろぷへわゐべぺゑをほぼんゔぽまゝゞみーヾヿヽヺヹムネスアイズノメモハセウエゼバヤユパオカソゾヒヨラビタガキダピリルフチギクヂブレロプツグケヅヘワヰベテゲコデペヱヲホトゴサドボンヴポナザシニマヷヸミヌジ゠・",
         "editor": { "width": 28, "grid": 4 }
+      },
+      {
+        "id": "conlogo",
+        "name": "ConLogo",
+        "authors": ["antehexaer"]
       }
     ],
     "editor": { "width": 28, "grid": 4 }
