@@ -111,6 +111,13 @@ describe("hidden overlays", () => {
   test("hiding a layer repaints", () => {
     assert.notEqual(lookKey(lookWith(true)), lookKey(lookWith(false)))
   })
+
+  test("a custom font rebuilt with more characters repaints", () => {
+    const object = createObject({ texture: "flat" })
+    const before = lookOf(object, 0, { id: "custom-a", sheetFolder: "fonts/custom-a" }, list)
+    const after = lookOf(object, 0, { id: "custom-a", sheetFolder: "fonts/custom-a/x1" }, list)
+    assert.notEqual(lookKey(before), lookKey(after))
+  })
 })
 
 describe("baseKey", () => {

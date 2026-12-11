@@ -17,6 +17,7 @@ function plainStops(stops) {
 export function lookOf(object, layer, font, list) {
   return {
     font: font?.id,
+    sheetFolder: font?.sheetFolder,
     source: sourceOf(object, list),
     textureSource: object.textureSource,
     texture: object.texture,
