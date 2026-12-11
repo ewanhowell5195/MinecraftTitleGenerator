@@ -39,6 +39,10 @@ export async function openIssues() {
   return (await called(`${API}?review`)).issues
 }
 
+export async function closedIssues() {
+  return (await called(`${API}?review=closed`)).issues
+}
+
 export function issueThread(id) {
   return called(`${API}/${id}`)
 }

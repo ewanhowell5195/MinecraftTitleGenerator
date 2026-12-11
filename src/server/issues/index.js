@@ -153,9 +153,11 @@ export const createIssue = guarded(async context => {
 export const listIssues = guarded(async context => {
   const { env, request } = context
   const user = await requireUser(context, SIGN_IN)
-  const review = new URL(request.url).searchParams.has("review")
+  const params = new URL(request.url).searchParams
+  const review = params.has("review")
   if (review && !await isAdmin(env, user)) throw new Refusal(403, "Only reviewers can do that.")
-  const query = review ? env.DB.prepare(`SELECT ${SHOWN}, ${OWNER} FROM issues WHERE status = 'open' ORDER BY id DESC LIMIT ?`).bind(ISSUE_LIMITS.listed) : env.DB.prepare(`SELECT ${SHOWN}, ${OWNER} FROM issues WHERE user_id = ${USER_ROW} ORDER BY id DESC LIMIT ?`).bind(user.provider, user.providerId, ISSUE_LIMITS.listed)
+  const reviewed = review && params.get("review") === "closed" ? `SELECT ${SHOWN}, ${OWNER} FROM issues WHERE status != 'open' ORDER BY updated_at DESC, id DESC LIMIT ?` : `SELECT ${SHOWN}, ${OWNER} FROM issues WHERE status = 'open' ORDER BY id DESC LIMIT ?`
+  const query = review ? env.DB.prepare(reviewed).bind(ISSUE_LIMITS.listed) : env.DB.prepare(`SELECT ${SHOWN}, ${OWNER} FROM issues WHERE user_id = ${USER_ROW} ORDER BY id DESC LIMIT ?`).bind(user.provider, user.providerId, ISSUE_LIMITS.listed)
   const { results } = await query.all()
   return reply(200, { issues: results.map(row => shown(env, row, user)) })
 })

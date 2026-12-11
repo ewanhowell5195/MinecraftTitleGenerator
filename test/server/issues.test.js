@@ -63,7 +63,7 @@ async function change(cookie, id, status, text) {
 }
 
 async function list(cookie, review = false) {
-  const response = await listIssues(context(`/api/issues${review ? "?review" : ""}`, { cookie }))
+  const response = await listIssues(context(`/api/issues${review === "closed" ? "?review=closed" : review ? "?review" : ""}`, { cookie }))
   return { status: response.status, ...await response.json() }
 }
 
@@ -244,6 +244,19 @@ describe("following a report", () => {
     assert.equal(dismissed.comments.length, 1)
     assert.deepEqual([issue.state, issue.state_reason], ["closed", "not_planned"])
     assert.deepEqual((await news(cookie)).map(([kind, author]) => [kind, author]), [["closed", "ewan"], ["reopened", "ewan"], ["fixed", "ewan"]])
+  })
+
+  test("reviewers list closed reports apart from open ones", async () => {
+    const reviewer = await admin()
+    const cookie = await signIn()
+    const { id: open } = await report(cookie)
+    const { id: fixed } = await report(cookie)
+    const { id: dismissed } = await report(cookie)
+    await change(reviewer, fixed, "fixed")
+    await change(reviewer, dismissed, "closed")
+    assert.deepEqual((await list(reviewer, true)).issues.map(item => item.id), [open])
+    assert.deepEqual((await list(reviewer, "closed")).issues.map(item => item.id).sort(), [fixed, dismissed].sort())
+    assert.equal((await list(cookie, "closed")).status, 403)
   })
 
   test("a comment is taken back when GitHub won't close the report", async () => {

@@ -5,24 +5,27 @@
   import Notice from "../components/Notice.vue"
   import SignInButtons from "../components/SignInButtons.vue"
   import { account } from "../lib/state/account.js"
-  import { REPORT_PARAM, myIssues, openIssues } from "../lib/issues/issuesApi.js"
+  import { REPORT_PARAM, closedIssues, myIssues, openIssues } from "../lib/issues/issuesApi.js"
   import IssueList from "./IssueList.vue"
 
   const issues = ref(null)
   const waiting = ref(null)
+  const closed = ref(null)
   const error = ref("")
 
-  const empty = computed(() => !!issues.value && !issues.value.length && !waiting.value?.length)
+  const empty = computed(() => !!issues.value && !issues.value.length && !waiting.value?.length && !closed.value?.length)
 
   async function load() {
     issues.value = null
     waiting.value = null
+    closed.value = null
     error.value = ""
     if (!account.value) return
     try {
-      const [mine, open] = await Promise.all([myIssues(), account.value.admin ? openIssues() : null])
+      const [mine, open, done] = await Promise.all([myIssues(), account.value.admin ? openIssues() : null, account.value.admin ? closedIssues() : null])
       issues.value = mine
       waiting.value = open
+      closed.value = done
     } catch (err) {
       error.value = err.message
     }
@@ -52,6 +55,10 @@
   <section v-if="issues?.length" class="section">
     <h2>Your reports</h2>
     <IssueList :items="issues" />
+  </section>
+  <section v-if="closed?.length" class="section">
+    <h2>Closed reports</h2>
+    <IssueList :items="closed" show-reporter />
   </section>
 </template>
 
