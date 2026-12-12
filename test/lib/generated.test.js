@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { GENERATED_EDGE_OVERLAYS, GENERATED_SETTINGS, PLACED_KINDS, generatedSetting, settingsOf, thumbnailLayer, toneKinds, withGenerated } from "#lib/texture/overlays/settings.js"
 import { generatedAlpha } from "#lib/texture/overlays/faces.js"
+import { meteorList } from "#lib/texture/overlays/meteors.js"
 import { shineOutlines, waveOutline } from "#lib/texture/overlays/patterns.js"
 import { withFinalShadows } from "#lib/texture/overlays/shadows.js"
 import { columnOf, glyphOf, near, picture, rowsOf, solid } from "../helpers/overlays.js"
@@ -310,6 +311,75 @@ describe("corner dots", () => {
     assert.deepEqual(picture(generatedAlpha(glyphOf(["10", "11"]), "corners", { size: 2, inset: 0 }, 2, 1), 2), ["00", "00"])
   })
 })
+
+describe("meteors", () => {
+  test("is a built in overlay", () => {
+    assert.equal(withGenerated({}).meteors.generated, "meteors")
+  })
+
+  test("places whole squares inside the inset, kept apart by the spacing", () => {
+    const settings = settingsOf("meteors", { size: 3, variance: 0, inset: 2, seed: 4 })
+    const placed = meteorList(solid(40, 40), settings)
+    assert.ok(placed.length > 4)
+    for (const [x, y, size] of placed) {
+      assert.equal(size, 3)
+      assert.ok(x >= 2 && y >= 2 && x + 3 <= 38 && y + 3 <= 38, `${x},${y}`)
+      for (const [ox, oy] of placed) if (ox !== x || oy !== y) assert.ok(Math.hypot(ox - x, oy - y) >= 15)
+    }
+    assert.equal(alphaSum(generatedAlpha(solid(40, 40), "meteors", settings, 40, 1)), placed.length * 9)
+  })
+
+  test("meteors never touch, even at full density", () => {
+    const placed = meteorList(solid(60, 60), settingsOf("meteors", { amount: 100, size: 4, variance: 100, inset: 0, seed: 2 }))
+    for (const [x, y, size] of placed) {
+      for (const [ox, oy, os] of placed) if (ox !== x || oy !== y) assert.ok(ox >= x + size + 1 || x >= ox + os + 1 || oy >= y + size + 1 || y >= oy + os + 1, `${x},${y} ${ox},${oy}`)
+    }
+  })
+
+  test("size variance spreads the sizes around the meteor size", () => {
+    const settings = { amount: 100, size: 4, variance: 50, inset: 0, seed: 1 }
+    const sizes = meteorList(solid(80, 80), settingsOf("meteors", settings)).map(([, , size]) => size)
+    assert.ok(sizes.every(size => size >= 2 && size <= 6), sizes.join())
+    assert.ok(new Set(sizes).size > 2)
+    assert.equal(alphaSum(generatedAlpha(solid(80, 80), "meteors", settings, 80, 1)), sizes.reduce((sum, size) => sum + size * size, 0))
+  })
+
+  test("density raises the count all the way up", () => {
+    const count = amount => meteorList(solid(120, 120), settingsOf("meteors", { amount })).length
+    assert.ok(count(1) < count(25) && count(25) < count(50) && count(50) < count(75) && count(75) < count(100))
+    assert.ok(count(100) > count(50) * 5, `${count(100)} against ${count(50)}`)
+  })
+
+  test("the seed picks the layout", () => {
+    const layout = seed => picture(generatedAlpha(solid(30, 30), "meteors", { seed }, 30, 1), 30).join()
+    assert.equal(layout(1), layout(1))
+    assert.notEqual(layout(1), layout(2))
+  })
+
+  test("leaves strokes too thin for a meteor empty", () => {
+    assert.equal(meteorList(solid(6, 30), settingsOf("meteors", { variance: 0 })).length, 0)
+  })
+
+  test("scales up with the texture", () => {
+    const small = generatedAlpha(solid(30, 30), "meteors", {}, 30, 1)
+    const big = generatedAlpha(solid(30, 30), "meteors", {}, 30, 2)
+    for (let row = 0; row < 60; row++) for (let column = 0; column < 60; column++) assert.equal(big[row * 60 + column], small[Math.floor(row / 2) * 30 + Math.floor(column / 2)])
+  })
+
+  test("drops a meteor that would cross a gap in a smooth shape", () => {
+    const glyph = solid(30, 30)
+    const whole = generatedAlpha({ ...glyph, fine: () => new Uint8Array(900).fill(1) }, "meteors", {}, 30, 1)
+    const [[x, y, size]] = meteorList(glyph, settingsOf("meteors", {}))
+    const holed = new Uint8Array(900).fill(1)
+    holed[y * 30 + x] = 0
+    const cut = generatedAlpha({ ...glyph, fine: () => holed }, "meteors", {}, 30, 1)
+    assert.equal(alphaSum(cut), alphaSum(whole) - size * size)
+  })
+})
+
+function alphaSum(alpha) {
+  return alpha.reduce((sum, value) => sum + value, 0)
+}
 
 describe("shine", () => {
   const upright = { width: 2, gap: 2, angle: 90, offset: 0, fade: 0 }

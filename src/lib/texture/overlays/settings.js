@@ -33,6 +33,7 @@ export const GENERATED_SETTINGS = {
   shine_random: [{ key: "width", label: "Band width", min: 1, max: 32, fallback: 6 }, { key: "gap", label: "Band gap", min: 1, max: 32, fallback: 11 }, { key: "randomness", label: "Randomness", min: 0, max: 100, fallback: 75 }, randomSeed, angle, bandOffset, fade],
   wave,
   cracks,
+  meteors: [{ key: "amount", label: "Density", min: 1, max: 100, fallback: 50 },{ key: "size", label: "Meteor size", min: 1, max: 8, fallback: 3 }, { key: "variance", label: "Size variance", min: 0, max: 100, fallback: 50 }, { key: "inset", label: "Inset", min: 0, max: 8, fallback: 2 }, seed],
   extrusion_outline: [outline],
   edge_outline: [outline],
   edge_outline_open: [outline],
@@ -64,6 +65,7 @@ const GENERATED_OVERLAYS = {
   shine_random: { generated: "shine_random", name: "Shine (Random)" },
   wave: { generated: "wave", default: { blend: "source-over", sideWrap: true, edgeWrap: true } },
   cracked_edges: { generated: "cracks", default: { colours: ["#000000"], blend: "source-over" } },
+  meteors: { generated: "meteors" },
   layer_shadow: { generated: "shadow", name: "Shadow", layered: true, default: { colours: ["#000000"], blend: "source-over", opacity: 60 } },
   extrusion_outline: { generated: "extrusion_outline", name: "Extrusion Outline", layered: true }
 }

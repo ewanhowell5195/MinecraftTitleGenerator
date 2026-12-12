@@ -2,6 +2,7 @@ import { FADE_KINDS, settingsOf } from "./settings.js"
 import { blockPixels, extrusionOutline, fineCorners, finePixels, joinedPixels, upscale } from "./outlines.js"
 import { shine, waveFill } from "./patterns.js"
 import { crackFaces } from "./cracks.js"
+import { meteorFaces } from "./meteors.js"
 import { shadow } from "./shadows.js"
 
 export function generatedAlpha(glyph, kind, layer, capHeight, scale, soft = false) {
@@ -12,6 +13,7 @@ export function generatedAlpha(glyph, kind, layer, capHeight, scale, soft = fals
   if (kind === "shine" || kind === "shine_random") return shine(glyph, kind, settings, scale, fine)
   if (kind === "wave") return waveFill(glyph, settings, scale, fine)
   if (kind === "cracks") return crackFaces(glyph, layer, scale, fine, soft)
+  if (kind === "meteors") return meteorFaces(glyph, settings, scale, fine)
   if (fine && kind === "corners" && glyph.fine.corners) return fineCorners(glyph, fine, glyph.fine.corners(), settings, scale)
   if (fine && kind !== "corners") return finePixels(glyph, fine, kind, settings, scale, glyph.fine.distance && { distance: reach => glyph.fine.distance(scale, reach), facing: reach => glyph.fine.facing(scale, reach), toward: (dx, dy, least, reach, score, thickness) => glyph.fine.toward(scale, dx, dy, least, reach, score, thickness) })
   if (!Number.isInteger(settings.thickness ?? 1) || FADE_KINDS.has(kind) && scale > 1) return blockPixels(glyph, kind, settings, scale)

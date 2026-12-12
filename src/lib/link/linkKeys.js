@@ -328,7 +328,8 @@ const KEYS = [
   ["edgeMix", GRADIENT_MIX],
   ["spaceWidth", NUMBER],
   ["terminatorSpace", NUMBER],
-  ["alternates", ALTERNATES]
+  ["alternates", ALTERNATES],
+  ["variance", NUMBER]
 ]
 
 const IDS = new Map(KEYS.map(([key], index) => [key, index + 1]))

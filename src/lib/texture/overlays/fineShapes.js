@@ -5,7 +5,7 @@ import { clippedTo } from "./patterns.js"
 import { FADE_KINDS, settingsOf } from "./settings.js"
 
 const SCALE = 8
-export const FINE_SHAPED = ["outline", "outline_fade", "outline_fade_inverted", "two_tone_outline", "top", "bottom", "left", "right", "corners"]
+export const FINE_SHAPED = ["outline", "outline_fade", "outline_fade_inverted", "two_tone_outline", "top", "bottom", "left", "right", "corners", "meteors"]
 
 export function fineShapes(glyph, kind, layer, capHeight) {
   if (!glyph.fine?.rings || !glyph.width || !glyph.height) return null
