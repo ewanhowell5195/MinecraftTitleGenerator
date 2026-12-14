@@ -476,6 +476,12 @@
   },
   {
     "id": "minecraft-blast",
-    "authors": ["Logan2020"]
+    "authors": ["Logan2020"],
+    "strips": ["minecraft-ten"],
+    "depth": 36,
+    "characterSpacing": -2,
+    "allFaces": "fade",
+    "layerDepth": "independent",
+    "editor": { "width": 28, "grid": 4 }
   }
 ]
