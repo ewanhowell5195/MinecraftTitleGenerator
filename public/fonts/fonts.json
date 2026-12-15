@@ -202,7 +202,13 @@
       "8": ["l1", "lt", "ly", "t4", "tj", "yj", "l-", "l\\", "l'", "/j", "f.", "f,", "f_", "f/", "p.", "p,", "p_", "v_", "_v", "7_"],
       "16": ["//", "\\\\"]
     },
-    "editor": { "width": 28, "grid": 4 }
+    "editor": { "width": 28, "grid": 4 },
+    "variants": [
+      {
+        "id": "minecraft-ten-super-rounded",
+        "authors": ["Igor Zevel (Me in CR)"]
+      }
+    ]
   },
   {
     "id": "block-serif",
