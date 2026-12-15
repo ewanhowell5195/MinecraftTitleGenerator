@@ -487,6 +487,15 @@
   {
     "id": "minecraft-2-5",
     "name": "Minecraft 2.5",
-    "authors": ["Igor Zevel"]
+    "authors": ["Igor Zevel"],
+    "basedOn": "minecraft-five",
+    "spaceWidth": 4,
+    "depth": 11,
+    "characterSpacing": -2,
+    "terminatorSpace": true,
+    "kerning": {
+      "6": ["l^", "l'", "l😩"]
+    },
+    "editor": { "width": 12, "grid": 4 }
   }
 ]
