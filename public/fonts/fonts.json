@@ -473,5 +473,15 @@
     "allFaces": true,
     "order": "abcdefghijklmnopqrstuvwxyz0123456789&#()[]{}/\\?!.:-😩'+=<>%^*~,;_$£€@┫┣",
     "editor": { "width": 24, "grid": 4 }
+  },
+  {
+    "id": "minecraft-blast",
+    "authors": ["Logan2020"],
+    "strips": ["minecraft-ten"],
+    "depth": 36,
+    "characterSpacing": -2,
+    "allFaces": "fade",
+    "layerDepth": "independent",
+    "editor": { "width": 28, "grid": 4 }
   }
 ]
