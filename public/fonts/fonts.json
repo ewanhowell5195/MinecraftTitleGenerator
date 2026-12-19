@@ -487,6 +487,9 @@
   {
     "id": "my-font",
     "name": "scuffed",
-    "authors": ["Vee480"]
+    "authors": ["Vee480"],
+    "terminatorSpace": true,
+    "order": "abcdefghijklmnopqrstuvwxyz0123456789&#()[]{}/\\?!.:-😩'+=<>%^*~,;_$£€@┫┣",
+    "editor": { "width": 24, "grid": 4 }
   }
 ]
