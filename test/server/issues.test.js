@@ -243,7 +243,21 @@ describe("following a report", () => {
     assert.equal(dismissed.issue.status, "closed")
     assert.equal(dismissed.comments.length, 1)
     assert.deepEqual([issue.state, issue.state_reason], ["closed", "not_planned"])
-    assert.deepEqual((await news(cookie)).map(([kind, author]) => [kind, author]), [["closed", "ewan"], ["reopened", "ewan"], ["fixed", "ewan"]])
+    assert.deepEqual((await news(cookie)).map(([kind, author]) => [kind, author]), [["closed", "ewan"]])
+  })
+
+  test("closing a report clears its older notifications", async () => {
+    const reviewer = await admin()
+    const cookie = await signIn()
+    const { id } = await report(cookie)
+    await comment(reviewer, id, "Looking into it")
+    assert.deepEqual((await news(reviewer)).map(([kind]) => kind), ["reported"])
+    assert.deepEqual((await news(cookie)).map(([kind]) => kind), ["comment"])
+    await change(reviewer, id, "fixed")
+    assert.deepEqual(await news(reviewer), [])
+    assert.deepEqual((await news(cookie)).map(([kind]) => kind), ["fixed"])
+    await change(reviewer, id, "open")
+    assert.deepEqual((await news(cookie)).map(([kind]) => kind), ["reopened", "fixed"])
   })
 
   test("reviewers list closed reports apart from open ones", async () => {
@@ -303,7 +317,7 @@ describe("following a report", () => {
     assert.equal(stored(id).status, "open")
     await hook("issues", { action: "closed", sender: { login: "ewan", id: 77, type: "User" }, issue: { number, state_reason: "not_planned", html_url: "https://github.com/i/1" } })
     assert.equal(stored(id).status, "closed")
-    assert.deepEqual((await news(cookie)).map(([kind]) => kind), ["closed", "reopened", "fixed"])
+    assert.deepEqual((await news(cookie)).map(([kind]) => kind), ["closed"])
   })
 
   test("the reporter can withdraw it, and their email is let go", async () => {

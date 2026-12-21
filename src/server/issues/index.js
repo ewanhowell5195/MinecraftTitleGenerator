@@ -180,6 +180,10 @@ async function commentSlot(env, user, role) {
   return slot
 }
 
+function closedNotifications(env, row, status) {
+  return status === "open" ? [] : [env.DB.prepare("DELETE FROM notifications WHERE issue_id = ?").bind(row.id)]
+}
+
 function commented(env, row, user, text) {
   return notify(env, row, "comment", { author: user.name, body: text, admins: true, actor: user, on: "issues" })
 }
@@ -230,7 +234,7 @@ export const changeIssueStatus = guarded(async context => {
   })
   const now = Date.now()
   const told = kind ? notify(env, row, kind, { author: user.name, body: text, url: issueLink(env, row), actor: user, on: "issues" }) : text ? commented(env, row, user, text) : []
-  await env.DB.batch([env.DB.prepare("UPDATE issues SET status = ?, updated_at = ? WHERE id = ?").bind(status, now, row.id), saveUser(env, user)].concat(told))
+  await env.DB.batch([env.DB.prepare("UPDATE issues SET status = ?, updated_at = ? WHERE id = ?").bind(status, now, row.id), saveUser(env, user)].concat(closedNotifications(env, row, status), told))
   if (status === "withdrawn") await forgetEmail(env, row.userId).run()
   await forgetThread(request, row)
   emailing(context)
@@ -254,9 +258,11 @@ export async function issueStateChanged(context, issue, sender, action) {
   const { env } = context
   const status = action === "reopened" ? "open" : issue.state_reason === "completed" ? "fixed" : "closed"
   const row = await env.DB.prepare("UPDATE issues SET status = ?, updated_at = ? WHERE number = ? AND status != ? AND NOT (status = 'withdrawn' AND ? = 'closed') RETURNING id").bind(status, Date.now(), issue.number, status, status).first()
-  if (!row || sender?.type === "Bot") return
-  await notify(env, row, status === "open" ? "reopened" : status, { author: sender?.login ?? "", url: issue.html_url, actor: gitHubActor(sender), on: "issues" }).run()
-  emailing(context)
+  if (!row) return
+  const told = sender?.type === "Bot" ? [] : [notify(env, row, status === "open" ? "reopened" : status, { author: sender?.login ?? "", url: issue.html_url, actor: gitHubActor(sender), on: "issues" })]
+  const changes = closedNotifications(env, row, status).concat(told)
+  if (changes.length) await env.DB.batch(changes)
+  if (told.length) emailing(context)
 }
 
 export async function issueDeleted({ env }, issue) {
