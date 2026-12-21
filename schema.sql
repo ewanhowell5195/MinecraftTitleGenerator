@@ -46,7 +46,7 @@ CREATE TABLE presets (
   week_downloads INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE UNIQUE INDEX presets_by_fingerprint ON presets (fingerprint) WHERE shared = 1;
+CREATE UNIQUE INDEX presets_by_fingerprint ON presets (fingerprint) WHERE shared > 0;
 CREATE UNIQUE INDEX presets_by_user_code ON presets (user_id, code);
 CREATE INDEX presets_by_downloads ON presets (downloads DESC, id DESC) WHERE shared = 1;
 CREATE INDEX presets_by_week ON presets (week_downloads DESC, downloads DESC, id DESC) WHERE shared = 1;

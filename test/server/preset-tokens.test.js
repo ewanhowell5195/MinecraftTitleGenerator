@@ -335,3 +335,62 @@ describe("tokens", () => {
     assert.notEqual(db.prepare("SELECT token_hash FROM presets").get().token_hash, null)
   })
 })
+
+describe("admins", () => {
+  function deleteAs(cookie, id) {
+    return deletePreset(withCookie(`/api/presets/${id}`, cookie, { method: "DELETE", params: { id: String(id) } }))
+  }
+
+  async function signInAdmin() {
+    db.prepare("INSERT INTO users (provider, provider_id, name, created_at, admin) VALUES ('discord', '77', 'ewan', 0, 1)").run()
+    return signIn("discord", { id: "77", username: "ewan" })
+  }
+
+  function stored(id) {
+    return db.prepare("SELECT shared, user_id AS userId, token_hash AS tokenHash FROM presets WHERE id = ?").get(id)
+  }
+
+  test("an admin removes someone else's shared preset and it stays in the database, owned by nobody", async () => {
+    const owner = await signIn()
+    const { preset } = await shareAs(owner, "theirs")
+    const other = await signIn("discord", { id: "55", username: "other" })
+    assert.equal((await deleteAs(other, preset.id)).status, 403)
+    const admin = await signInAdmin()
+    assert.equal((await deleteAs(admin, preset.id)).status, 200)
+    assert.deepEqual({ ...stored(preset.id) }, { shared: 2, userId: null, tokenHash: null })
+    assert.equal((await getPreset(context(`/api/presets/${preset.id}`, { params: { id: String(preset.id) } }))).status, 404)
+    assert.deepEqual((await list("?sort=new")).presets.map(item => item.id), [])
+    assert.equal((await deleteAs(admin, preset.id)).status, 403)
+    assert.equal((await deleteAs(owner, preset.id)).status, 403)
+  })
+
+  test("a removed title can't be shared again, by its owner or anyone else", async () => {
+    const owner = await signIn()
+    const { preset } = await shareAs(owner, "theirs")
+    await deleteAs(await signInAdmin(), preset.id)
+    for (const cookie of [owner, await signIn("discord", { id: "55", username: "other" })]) {
+      const again = await shareAs(cookie, "theirs")
+      assert.equal(again.status, 409)
+      assert.match(again.error, /removed from Community/)
+    }
+    const anonymous = await post({ code: code([{ text: "theirs" }]) }, "3.3.3.3")
+    assert.deepEqual([anonymous.status, anonymous.error], [409, "This title was removed from Community, so it can't be shared again."])
+  })
+
+  test("an admin removes a preset shared without an account, and its token stops working", async () => {
+    const { preset, token } = await post({ code: code([{ text: "tokened" }]) }, "1.1.1.1")
+    assert.equal((await deleteAs(await signInAdmin(), preset.id)).status, 200)
+    assert.deepEqual({ ...stored(preset.id) }, { shared: 2, userId: null, tokenHash: null })
+    const made = context(`/api/presets/${preset.id}`, { method: "DELETE", params: { id: String(preset.id) } })
+    made.request = new Request(made.request, { headers: { "CF-Connecting-IP": "9.9.9.9", "X-Preset-Token": token } })
+    assert.equal((await deletePreset(made)).status, 403)
+  })
+
+  test("an admin can't remove a preset that isn't shared", async () => {
+    const owner = await signIn()
+    const { preset } = await shareAs(owner, "hidden")
+    db.prepare("UPDATE presets SET shared = 0 WHERE id = ?").run(preset.id)
+    assert.equal((await deleteAs(await signInAdmin(), preset.id)).status, 403)
+    assert.equal(stored(preset.id).shared, 0)
+  })
+})

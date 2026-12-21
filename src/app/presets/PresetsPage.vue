@@ -3,10 +3,10 @@
   import { account, accountChanges, refreshAccount, signInProviders } from "#lib/state/account.js"
   import { cachedCommunityPreset, managedPresets, ownPresets, refreshUsage } from "#lib/state/community.js"
   import { isPlainClick, useWindowEvents } from "#c/composables/events.js"
-  import { notice } from "#lib/state/notices.js"
-  import { addPreset, presetsError, presetsLoading } from "#lib/presets/savedPresets.js"
+  import { notice, showNotice } from "#lib/state/notices.js"
+  import { addPreset, deleteSharedPreset, presetsError, presetsLoading } from "#lib/presets/savedPresets.js"
   import { loadPreset } from "#lib/state/presets.js"
-  import { confirming } from "#lib/state/confirm.js"
+  import { askConfirm, confirming } from "#lib/state/confirm.js"
   import { scene } from "#lib/state/scene.js"
   import { closePresetsPage, leavePresetsForEditor, presetsPage, setPresetSearch, setPresetSort, showPresetFilters, showPreset, takeLanding } from "#lib/state/presetsPage.js"
   import { rememberTab, startingTab, usePresetAddress } from "./presetAddress.js"
@@ -101,8 +101,18 @@
     counted(preset)
   }
 
-  function removeCommunity(preset) {
-    removing.value = { name: preset.name, shared: preset.id }
+  async function removeCommunity(preset) {
+    if (managedPresets.value.includes(preset.id)) {
+      removing.value = { name: preset.name, shared: preset.id }
+      return
+    }
+    if (!await askConfirm({ title: "Remove preset", message: `Remove ${preset.name} from Community? It's taken off whoever shared it, and the same title can't be shared again.`, action: "Remove", danger: true })) return
+    try {
+      await deleteSharedPreset(preset.id)
+      forgotten(preset.id)
+    } catch (err) {
+      showNotice(err.message)
+    }
   }
 
   function viewInCommunity(id) {
@@ -225,7 +235,7 @@
           <div ref="sentinel" class="sentinel"></div>
         </div>
       </main>
-      <PresetDetail v-if="selected && tab === 'community'" class="side" :preset="selected" :searched="searched(selected)" :mine="isMine(selected)" :owned="managedPresets.includes(selected.id)" :saved="isSaved(selected)" @close="clearSelection" @user="filterByUser" @open="open(selected)" @save="save(selected)" @vote="vote(selected, $event)" @rename="renameCommunity(selected, $event)" @remove="removeCommunity(selected)" />
+      <PresetDetail v-if="selected && tab === 'community'" class="side" :preset="selected" :searched="searched(selected)" :mine="isMine(selected)" :owned="managedPresets.includes(selected.id)" :admin="!!account?.admin" :saved="isSaved(selected)" @close="clearSelection" @user="filterByUser" @open="open(selected)" @save="save(selected)" @vote="vote(selected, $event)" @rename="renameCommunity(selected, $event)" @remove="removeCommunity(selected)" />
       <PresetDetail v-else-if="selected" class="side" :preset="selected" :stats="stats[selected.shared]" local @close="clearSelection" @user="filterByUser" @open="open(selected)" @rename="renameLocal(selected, $event)" @remove="remove(selected)" @share="sharing = selected" @view="viewInCommunity(selected.shared)" />
     </div>
     <SharePresetDialog v-if="sharing" :preset="sharing" @close="sharing = null" @shared="shared" />

@@ -7,7 +7,7 @@ import { upgradeLine } from "../lib/settings/upgrades.js"
 import { shareableTitle } from "../lib/link/titleFacts.js"
 import { blockedWordProblem } from "../lib/core/blockedWords.js"
 import { shortNameProblem } from "../lib/core/wording.js"
-import { USER_ROW, activeUser, currentUser, forgetUnusedUser, requireUser, saveUser } from "./accounts.js"
+import { USER_ROW, activeUser, currentUser, forgetUnusedUser, isAdmin, requireUser, saveUser } from "./accounts.js"
 import { nextDay, returnSlot, takeSlot, today } from "./daily.js"
 import { ANY_SITE, INVALID, Refusal, cachedAtEdge, canonical, fromBlockbench, guarded, hashed, idParam, jsonBody, randomToken, reply, setting, textField, unpublishedName } from "./http.js"
 
@@ -18,6 +18,7 @@ const WEEK_DAYS = 7
 const FIRST_PAGES = Object.keys(SORTS).map(sort => `?sort=${sort}&offset=0`)
 export const MISSING = "This preset doesn't exist."
 const NOT_YOURS = "You can't change this preset."
+const REMOVED = 2
 export const STAT_COLUMNS = "downloads, votes, rating, created_at AS createdAt, (SELECT users.name FROM users WHERE users.id = presets.user_id) AS author, (SELECT users.provider FROM users WHERE users.id = presets.user_id) AS authorProvider"
 const COLUMNS = `id, code, fingerprint, name, text, ${STAT_COLUMNS}`
 
@@ -228,7 +229,7 @@ async function checkedSubmission(context, body) {
 }
 
 function sharedWith(env, fingerprint) {
-  return env.DB.prepare("SELECT id FROM presets WHERE fingerprint = ? AND shared = 1").bind(fingerprint).first()
+  return env.DB.prepare("SELECT id, shared FROM presets WHERE fingerprint = ? AND shared > 0").bind(fingerprint).first()
 }
 
 async function sharedMeanwhile(env, fingerprint, id, err) {
@@ -238,6 +239,7 @@ async function sharedMeanwhile(env, fingerprint, id, err) {
 }
 
 function alreadyShared(existing) {
+  if (existing.shared === REMOVED) return reply(409, { error: "This title was removed from Community, so it can't be shared again." })
   return reply(409, { error: "This title has already been shared.", id: existing.id })
 }
 
@@ -292,7 +294,7 @@ export async function forgetCached(request, ...ids) {
   await Promise.all(paths.map(path => globalThis.caches?.default.delete(new Request(new URL(path, request.url)))))
 }
 
-async function ownedPreset(context) {
+async function ownedPreset(context, admins = false) {
   const id = idParam(context.params, MISSING)
   const user = await activeUser(context)
   const token = context.request.headers.get("X-Preset-Token")
@@ -300,6 +302,7 @@ async function ownedPreset(context) {
   const { owner, token_hash: tokenHash } = await requirePreset(context.env, id)
   if (user && owner === user.id) return { id, user, where: `user_id = ${USER_ROW}`, values: [user.provider, user.providerId] }
   if (token && tokenHash && await hashed(token) === tokenHash) return { id, user: null, where: "token_hash = ?", values: [tokenHash] }
+  if (admins && await isAdmin(context.env, user)) return { id, user, admin: true, where: "shared = 1", values: [] }
   throw new Refusal(403, NOT_YOURS)
 }
 
@@ -356,9 +359,17 @@ export const unsharePreset = fromBlockbench(async context => {
   return reply(200, { preset })
 })
 
+async function removePreset({ request, env }, id) {
+  const removed = await env.DB.prepare("UPDATE presets SET shared = ?, user_id = NULL, token_hash = NULL WHERE id = ? AND shared = 1 RETURNING id").bind(REMOVED, id).first()
+  if (!removed) await refuseChange(env, id)
+  await forgetCached(request, id)
+  return reply(200, { deleted: true })
+}
+
 export const deletePreset = fromBlockbench(async context => {
   const { request, env } = context
-  const { id, user, where, values } = await ownedPreset(context)
+  const { id, user, admin, where, values } = await ownedPreset(context, true)
+  if (admin) return removePreset(context, id)
   const [, deleted] = await env.DB.batch(deletingPresets(env, `id = ? AND ${where}`, id, ...values).concat(forgetOldCounts(env), user ? forgetUnusedUser(env, user) : []))
   if (!deleted.meta.changes) await refuseChange(env, id)
   await forgetCached(request, id)

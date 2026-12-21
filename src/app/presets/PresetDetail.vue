@@ -15,6 +15,7 @@
     local: { type: Boolean, default: false },
     mine: { type: Boolean, default: false },
     owned: { type: Boolean, default: false },
+    admin: { type: Boolean, default: false },
     stats: { type: Object, default: null },
     saved: { type: Boolean, default: false },
     searched: { type: Boolean, default: false }
@@ -81,6 +82,7 @@
           <Button v-if="!mine" :disabled="saved" @click="emit('save')"><template #icon><Icon name="bookmark" :size="16" /></template><span>{{ saved ? "In My presets" : "Save to My presets" }}</span></Button>
           <Button @click="copyLink"><template #icon><Icon name="share" :size="16" /></template><span>{{ copyMessage || "Copy link" }}</span></Button>
           <Button danger v-if="owned" @click="emit('remove')"><template #icon><Icon name="trash" :size="16" /></template><span>Delete</span></Button>
+          <Button danger v-else-if="admin" @click="emit('remove')"><template #icon><Icon name="trash" :size="16" /></template><span>Remove</span></Button>
         </template>
       </div>
     </div>
