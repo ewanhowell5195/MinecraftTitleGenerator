@@ -486,6 +486,11 @@
   },
   {
     "id": "sharp-doodle",
-    "authors": ["TudiDaDudi (me)"]
+    "authors": ["TudiDaDudi (me)"],
+    "description": "doodles...",
+    "preview": "abc",
+    "terminatorSpace": true,
+    "order": "abcdefghijklmnopqrstuvwxyz0123456789&#()[]{}/\\?!.:-😩'+=<>%^*~,;_$£€@┫┣",
+    "editor": { "width": 24, "grid": 4 }
   }
 ]
