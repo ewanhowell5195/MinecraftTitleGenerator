@@ -67,7 +67,11 @@
       },
       {
         "id": "my-font",
-        "authors": ["grenki1t43"]
+        "authors": ["grenki1t43"],
+        "terminatorSpace": true,
+        "order": "c",
+        "preview": "c",
+        "editor": { "width": 24, "grid": 4 }
       }
     ],
     "editor": { "width": 28, "grid": 4 }

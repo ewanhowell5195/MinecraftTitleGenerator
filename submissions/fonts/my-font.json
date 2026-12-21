@@ -1,7 +1,0 @@
-{
-  "id": "my-font",
-  "name": "My Font",
-  "order": "c",
-  "terminatorSpace": true,
-  "editor": { "height": 40, "width": 24, "grid": 4, "density": 1, "texture": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAqCAYAAACDdWrxAAAAWElEQVR4AeyUMQrAMAwDz/n/n12Zzg1Vl3SQsSCLiDiMVkN/0WLGtcpzG/VwN8YNscAJHKgqS2hyOYLwtIfgtHrV0cQ/FHW+dpWoG2KB80M46lUVK68FXAAAAP//eyAAgQAAAAZJREFUAwCgr1g5BEo3YgAAAABJRU5ErkJggg==" }
-}
