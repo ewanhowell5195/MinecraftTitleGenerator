@@ -163,11 +163,10 @@ describe("checking a font", () => {
     assert.equal((await check({ target: "minecraft-ten", bytes: jsonOf(copyOf("minecraft-ten-cyrillic")) })).problems.file, null)
   })
 
-  test("kerning that pushes letters into each other is a warning, not a problem", async () => {
+  test("kerning that pushes letters into each other is refused", async () => {
     const font = copyOf("f8thful")
     const checked = await check({ bytes: jsonOf({ ...font, kerning: { ...font.kerning, lt: 60 } }) })
-    assert.equal(checked.problems.file, null)
-    assert.match(checked.warnings.file, /push their characters into each other: lt/)
+    assert.match(checked.problems.file, /push their characters into each other: lt\. Kern them less/)
   })
 
   test("thumbnail text is kept, and can only use drawn characters", async () => {
