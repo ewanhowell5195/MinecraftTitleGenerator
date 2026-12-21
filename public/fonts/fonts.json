@@ -206,7 +206,16 @@
     "variants": [
       {
         "id": "minecraft-ten-super-rounded",
-        "authors": ["Igor Zevel (Me in CR)"]
+        "authors": ["Igor Zevel (Me in CR)"],
+        "strips": ["minecraft-ten"],
+        "terminatorSpace": true,
+        "kerning": {
+          "2": ["{{", "}}", "}]", "[{", "l7", "p4", "pj", "q7", "v.", ".v", "v,", ",v", "v/", "\\v"],
+          "4": ["41", "47", "74", "4t", "4y", "7j", "lv", "q1", "qt", "qv", "qy", "y4", "l?", "&t", "q?", "t-", "-t", "t.", ".t", "t,", ",t", "t_", "_t", "t/", "\\t", "p/", "y.", ".y", "y,", ",y", "y_", "_y", "y/", "\\y", "7.", "7,", "7/"],
+          "8": ["l1", "lt", "ly", "t4", "tj", "yj", "l-", "l\\", "l'", "/j", "f.", "f,", "f_", "f/", "p.", "p,", "p_", "v_", "_v", "7_"],
+          "16": ["//", "\\\\"]
+        },
+        "editor": { "width": 28, "grid": 4 }
       }
     ]
   },
