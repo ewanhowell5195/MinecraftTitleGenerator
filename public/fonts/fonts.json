@@ -483,5 +483,9 @@
     "allFaces": "fade",
     "layerDepth": "independent",
     "editor": { "width": 28, "grid": 4 }
+  },
+  {
+    "id": "sharp-doodle",
+    "authors": ["TudiDaDudi (me)"]
   }
 ]
