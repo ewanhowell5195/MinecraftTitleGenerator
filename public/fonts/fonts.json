@@ -488,6 +488,11 @@
     "id": "deltarune-regular",
     "authors": ["Retro Gaming"],
     "source": "https://www.dafont.com/retro-gaming.d7516",
-    "licence": "https://soundcloud.com/retro-gamig"
+    "licence": "https://soundcloud.com/retro-gamig",
+    "multicase": true,
+    "spaceWidth": 6,
+    "terminatorSpace": true,
+    "order": "AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123456789&#()[]{}/\\?!.:-😩'+=<>%^*~,;_$£€@┫┣",
+    "editor": { "width": 12, "grid": 1 }
   }
 ]
