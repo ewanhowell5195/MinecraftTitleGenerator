@@ -483,5 +483,11 @@
     "allFaces": "fade",
     "layerDepth": "independent",
     "editor": { "width": 28, "grid": 4 }
+  },
+  {
+    "id": "deltarune-regular",
+    "authors": ["Retro Gaming"],
+    "source": "https://www.dafont.com/retro-gaming.d7516",
+    "licence": "https://soundcloud.com/retro-gamig"
   }
 ]
